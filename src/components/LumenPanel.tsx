@@ -136,7 +136,7 @@ export function LumenPanel({ prompts }: Props) {
           exiting={FadeOut.duration(180)}
           style={styles.backdrop}
         >
-          <Pressable style={StyleSheet.absoluteFill} onPress={close} />
+          <Pressable style={StyleSheet.absoluteFillObject} onPress={close} />
           {active && (
             <Animated.View
               entering={SlideInDown.springify().damping(20).stiffness(180)}

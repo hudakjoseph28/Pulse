@@ -149,14 +149,14 @@ function PulseBackdrop({ withWatermark = true }: { withWatermark?: boolean }) {
   }));
 
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
       {/* Base linear navy gradient */}
       <LinearGradient
         colors={[colors.bgGradient[0], colors.bgGradient[1], colors.bgGradient[2]]}
         locations={[0, 0.55, 1]}
         start={{ x: 0.15, y: 0 }}
         end={{ x: 0.85, y: 1 }}
-        style={StyleSheet.absoluteFill}
+        style={StyleSheet.absoluteFillObject}
       />
 
       {/* Ambient radial light sources */}
