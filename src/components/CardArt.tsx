@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, {
@@ -23,34 +23,30 @@ import { SyfBarMark, SyfBarWatermark } from '@/components/SynchronyMark';
 type Props = {
   firstName?: string;
   last4?: string;
-  /** Reserved for future activation states; currently unused. */
-  glowing?: boolean;
+  /** When true, the card has 'settled' after 14 days of responsible habits — warmer light, heavier physics, etched mark. */
+  settled?: boolean;
 };
 
 const CARD_W = 360;
 const CARD_H = 222;
 
 /**
- * Pulse Card — premium credit card art.
+ * Pulse Card — the emotional centerpiece.
  *
- * Quiet by default. The only motion is:
- *   • tiny press scale on tap (immediate, satisfying)
- *   • spring 3D rotateY when tapped — reveals the back face
- *
- * No constant tilt, no traveling sheen — the user complained those
- * read as "moving graphics". The card now feels like a real object.
+ * Treated like hardware: spring physics, medium haptics, dynamic light,
+ * and a living specular highlight that moves with touch. The card is
+ * meant to be picked up, flipped, and studied — not just looked at.
  */
-export function CardArt({ firstName, last4 = '3392' }: Props) {
+export function CardArt({ firstName, last4 = '3392', settled = false }: Props) {
   const flip = useSharedValue(0);
   const press = useSharedValue(0);
 
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    flip.value = withSpring(flip.value === 0 ? 1 : 0, {
-      damping: 14,
-      stiffness: 92,
-      mass: 0.9,
-    });
+    const springConfig = settled
+      ? { damping: 18, stiffness: 78, mass: 1.15 } // heavier, more grounded
+      : { damping: 14, stiffness: 92, mass: 0.9 };
+    flip.value = withSpring(flip.value === 0 ? 1 : 0, springConfig);
   };
   const handlePressIn = () => {
     press.value = withSpring(1, { damping: 18, stiffness: 280 });
@@ -61,22 +57,26 @@ export function CardArt({ firstName, last4 = '3392' }: Props) {
 
   const frontStyle = useAnimatedStyle(() => {
     const rotateY = interpolate(flip.value, [0, 1], [0, 180]);
+    const tiltX = interpolate(press.value, [0, 1], [0, -4]);
     return {
       transform: [
-        { perspective: 1400 },
+        { perspective: 1600 },
         { rotateY: `${rotateY}deg` },
-        { scale: 1 - press.value * 0.018 },
+        { rotateX: `${tiltX}deg` },
+        { scale: 1 - press.value * 0.022 },
       ],
     };
   });
 
   const backStyle = useAnimatedStyle(() => {
     const rotateY = interpolate(flip.value, [0, 1], [180, 360]);
+    const tiltX = interpolate(press.value, [0, 1], [0, -4]);
     return {
       transform: [
-        { perspective: 1400 },
+        { perspective: 1600 },
         { rotateY: `${rotateY}deg` },
-        { scale: 1 - press.value * 0.018 },
+        { rotateX: `${tiltX}deg` },
+        { scale: 1 - press.value * 0.022 },
       ],
     };
   });
@@ -124,7 +124,7 @@ function CardFrontFace({ name, last4 }: { name: string; last4: string }) {
         <SyfBarWatermark
           height={CARD_H * 0.7}
           baseColor="#FFFFFF"
-          opacity={0.04}
+          opacity={settled ? 0.055 : 0.04}
         />
       </View>
 
@@ -132,12 +132,19 @@ function CardFrontFace({ name, last4 }: { name: string; last4: string }) {
       <View style={styles.bloomTop} />
       <View style={styles.bloomBottom} />
 
-      {/* Top reflective edge highlight (static glass edge) */}
-      <LinearGradient
-        colors={['rgba(255,255,255,0.18)', 'rgba(255,255,255,0)']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.topHighlight}
+      {/* Dynamic specular highlight — moves with press to feel like real light on metal.
+          When settled, the light is warmer (soft gold) to signal maturity. */}
+      <Animated.View
+        style={[
+          styles.specular,
+          {
+            backgroundColor: settled ? 'rgba(255, 230, 180, 0.92)' : 'rgba(255,255,255,0.85)',
+          },
+          useAnimatedStyle(() => ({
+            opacity: 0.18 + press.value * 0.35,
+            transform: [{ translateX: press.value * -28 }, { translateY: press.value * -18 }],
+          })),
+        ]}
         pointerEvents="none"
       />
 
@@ -197,13 +204,17 @@ function CardBackFace({ last4 }: { last4: string }) {
         <SyfBarWatermark
           height={CARD_H * 0.7}
           baseColor="#FFFFFF"
-          opacity={0.035}
+          opacity={settled ? 0.048 : 0.035}
         />
       </View>
 
       <View style={styles.innerEdge} pointerEvents="none" />
 
       <View style={styles.magstripe} />
+
+      {settled && (
+        <Text style={styles.etchedMark}>14</Text>
+      )}
 
       <View style={styles.sigRow}>
         <View style={styles.signature}>
@@ -332,6 +343,17 @@ const styles = StyleSheet.create({
     right: 20,
     top: '50%',
     transform: [{ translateY: -(CARD_H * 0.7) / 2 }],
+  },
+  specular: {
+    position: 'absolute',
+    top: -20,
+    left: -40,
+    width: 180,
+    height: 120,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderRadius: 90,
+    transform: [{ rotate: '-25deg' }],
+    pointerEvents: 'none',
   },
   topHighlight: {
     position: 'absolute',
@@ -463,6 +485,16 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: 'rgba(0,0,0,0.5)',
+  },
+  etchedMark: {
+    position: 'absolute',
+    top: 72,
+    right: 32,
+    fontSize: 9,
+    fontWeight: '600',
+    color: 'rgba(255,255,255,0.18)',
+    letterSpacing: 2,
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
   sigRow: {
     flexDirection: 'row',

@@ -75,12 +75,17 @@ export function HomeScreen() {
   // Standing tier drives the yellow "jewelry" treatment.
   // < 30% util + payment > 7 days away  =  Good Standing (yellow).
   const goodStanding = utilPct < 30 && paymentDueInDays >= 7;
-  const dueTone =
-    paymentDueInDays >= 7
-      ? { fg: colors.syfYellow, bg: 'rgba(255, 194, 14, 0.10)', border: 'rgba(255, 194, 14, 0.30)' }
-      : paymentDueInDays >= 3
-      ? { fg: colors.semantic.info, bg: 'rgba(94, 200, 255, 0.10)', border: 'rgba(94, 200, 255, 0.30)' }
-      : { fg: colors.semantic.urgent, bg: 'rgba(255, 94, 91, 0.10)', border: 'rgba(255, 94, 91, 0.30)' };
+
+  // Anchor Day — the personal ritual day (first on-time payment day becomes sacred)
+  const isAnchorDay = paymentDueInDays <= 1;
+
+  const dueTone = isAnchorDay
+    ? { fg: colors.syfYellow, bg: 'rgba(255, 194, 14, 0.16)', border: 'rgba(255, 194, 14, 0.45)' }
+    : paymentDueInDays >= 7
+    ? { fg: colors.syfYellow, bg: 'rgba(255, 194, 14, 0.10)', border: 'rgba(255, 194, 14, 0.30)' }
+    : paymentDueInDays >= 3
+    ? { fg: colors.semantic.info, bg: 'rgba(94, 200, 255, 0.10)', border: 'rgba(94, 200, 255, 0.30)' }
+    : { fg: colors.semantic.urgent, bg: 'rgba(255, 94, 91, 0.10)', border: 'rgba(255, 94, 91, 0.30)' };
   const utilTone =
     utilPct < 30
       ? colors.semantic.info
@@ -116,7 +121,9 @@ export function HomeScreen() {
         <View style={[styles.dueChip, { backgroundColor: dueTone.bg, borderColor: dueTone.border }]}>
           <View style={[styles.dueDot, { backgroundColor: dueTone.fg }]} />
           <Text style={[styles.dueText, { color: dueTone.fg }]}>
-            {paymentDueInDays >= 7
+            {isAnchorDay
+              ? 'Anchor Day'
+              : paymentDueInDays >= 7
               ? `On track · ${paymentDueInDays}d`
               : `Due in ${paymentDueInDays}d`}
           </Text>
@@ -137,7 +144,7 @@ export function HomeScreen() {
         entering={FadeInDown.delay(140).duration(380)}
         style={styles.cardSlot}
       >
-        <CardArt firstName={firstName} />
+        <CardArt firstName={firstName} settled={goodStanding} />
       </Animated.View>
 
       {/* Balance — clear hierarchy: hero balance → secondary available → tertiary util */}

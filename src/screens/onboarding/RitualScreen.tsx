@@ -28,9 +28,10 @@ export function RitualScreen({ navigation }: Props) {
       <View style={[styles.content, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}>
         <Animated.View entering={FadeInDown.duration(500)}>
           <Text style={styles.kicker}>STEP 1 OF 3</Text>
-          <Text style={styles.headline}>Activate your card.</Text>
+          <Text style={styles.headline}>Activate your Synchrony Pulse card.</Text>
           <Text style={styles.sub}>
-            Your card is ready. Tell us who it belongs to — this becomes part of the moment.
+            This establishes your official credit relationship with Synchrony Bank.
+            Your name will appear on the card exactly as entered.
           </Text>
         </Animated.View>
 
@@ -40,7 +41,7 @@ export function RitualScreen({ navigation }: Props) {
 
         <Animated.View entering={FadeInDown.delay(380).duration(500)} style={styles.bottomGroup}>
           <View style={styles.inputWrap}>
-            <Text style={styles.inputLabel}>First name</Text>
+            <Text style={styles.inputLabel}>Cardholder name (legal first name)</Text>
             <TextInput
               value={name}
               onChangeText={setName}
@@ -54,13 +55,20 @@ export function RitualScreen({ navigation }: Props) {
             />
           </View>
 
+          <View style={styles.consent}>
+            <Text style={styles.consentText}>
+              By tapping Activate &amp; Agree, you confirm you are 18+ and agree to Synchrony Bank’s
+              Credit Card Agreement and the Pulse Terms of Service.
+            </Text>
+          </View>
+
           <Pressable
             onPress={activate}
             disabled={!name.trim()}
             style={[styles.cta, !name.trim() && styles.ctaDisabled]}
             accessibilityRole="button"
           >
-            <Text style={styles.ctaLabel}>Activate</Text>
+            <Text style={styles.ctaLabel}>Activate &amp; Agree</Text>
           </Pressable>
         </Animated.View>
       </View>
@@ -123,5 +131,18 @@ const styles = StyleSheet.create({
   ctaLabel: {
     ...typography.bodyEmphasis,
     color: colors.bg,
+  },
+  consent: {
+    backgroundColor: colors.glass,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  consentText: {
+    ...typography.caption,
+    color: colors.textTertiary,
+    lineHeight: 16,
   },
 });
