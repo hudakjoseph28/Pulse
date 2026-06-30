@@ -8,6 +8,7 @@ export type OnboardingStackParamList = {
 export type MainTabParamList = {
   Home: undefined;
   Grow: undefined;
+  CreditAI: undefined;
   Me: undefined;
 };
 

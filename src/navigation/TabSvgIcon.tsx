@@ -68,6 +68,30 @@ export function TabSvgIcon({ name, color, size = 24, filled = false }: Props) {
         </Svg>
       );
 
+    case 'CreditAI':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path
+            d="M4 6h16v10H9.5L6 19.5V16H4V6Z"
+            stroke={color}
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <Path
+            d="M7.5 9h9"
+            stroke={color}
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <Path
+            d="M7.5 12h6"
+            stroke={color}
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </Svg>
+      );
+
     default:
       return null;
   }

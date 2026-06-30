@@ -19,6 +19,7 @@ import type { MainTabParamList } from './types';
 const TAB_LABELS: Record<string, string> = {
   Home: 'Home',
   Grow: 'Grow',
+  CreditAI: 'Credit AI',
   Me: 'Me',
 };
 
