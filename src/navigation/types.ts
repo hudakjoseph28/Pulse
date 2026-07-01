@@ -12,7 +12,15 @@ export type MainTabParamList = {
 };
 
 export type AppStackParamList = {
-  Tabs: undefined;
+  Home: undefined;
   Activity: undefined;
+  PurchaseImpact: { transactionId: string };
+  PayInParts: undefined;
+  RankDetail: undefined;
+  PulseInsights: undefined;
+  Rewards: undefined;
+  PartnerDetail: { partnerId: string };
+  WalletDemo: undefined;
+  WeeklyRecap: undefined;
   WhatIf: undefined;
 };

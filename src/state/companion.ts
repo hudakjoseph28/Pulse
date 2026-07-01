@@ -41,23 +41,25 @@ export const seedMovements: ScoreMovement[] = [
 ];
 
 export const seedCreditHealth: CreditHealth = {
-  score: 682,
-  predictedScore: 694,
-  predictionReason: 'If you pay before Jul 9, you trend +12 points.',
-  utilizationPct: 18,
+  score: 712,
+  predictedScore: 714,
+  predictionReason: 'If you keep utilization under 10% through statement close, you trend +2 points.',
+  utilizationPct: 11,
   paymentHistoryPct: 100,
-  ageMonths: 2,
+  ageMonths: 14,
   hardInquiries: 1,
   movements: seedMovements,
 };
 
+// Monthly spending mix for a student spending ~$850/month (self-consistent
+// with the Safe State). Percentages sum to 100.
 export const seedSpending: SpendingSlice[] = [
-  { category: 'food', label: 'Food', pct: 38, amount: 158.92 },
-  { category: 'shopping', label: 'Shopping', pct: 21, amount: 87.84 },
-  { category: 'transportation', label: 'Transportation', pct: 12, amount: 50.20 },
-  { category: 'subscriptions', label: 'Subscriptions', pct: 7, amount: 29.28 },
-  { category: 'groceries', label: 'Groceries', pct: 16, amount: 66.93 },
-  { category: 'other', label: 'Other', pct: 6, amount: 25.05 },
+  { category: 'food', label: 'Food & Dining', pct: 32, amount: 272 },
+  { category: 'shopping', label: 'Shopping & Essentials', pct: 20, amount: 170 },
+  { category: 'groceries', label: 'Groceries', pct: 18, amount: 153 },
+  { category: 'transportation', label: 'Transportation', pct: 12, amount: 102 },
+  { category: 'other', label: 'Other', pct: 10, amount: 85 },
+  { category: 'subscriptions', label: 'Subscriptions', pct: 8, amount: 68 },
 ];
 
 export const seedHabits: Habit[] = [

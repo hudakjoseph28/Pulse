@@ -1,434 +1,497 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  Easing,
-  FadeInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import React, { useMemo, useState } from 'react';
+import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { CardArt } from '@/components/CardArt';
-import { LumenPanel } from '@/components/LumenPanel';
-import { TransactionRow } from '@/components/TransactionRow';
-import { SyfBarMark } from '@/components/SynchronyMark';
+import { RankEmblem } from '@/components/RankEmblem';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency } from '@/lib/format';
 import { useStore } from '@/state/store';
+import { nextRank, rankColor } from '@/state/rank';
 import type { AppStackParamList } from '@/navigation/types';
+import type { PulseStatus } from '@/state/types';
+import { PULSE_WEBSITE_URL } from '@/config/website';
 
 type HomeNav = NativeStackNavigationProp<AppStackParamList>;
 
-function greetingFor(date: Date) {
+function greetingFor(date: Date): string {
   const h = date.getHours();
   if (h < 12) return 'Good morning';
   if (h < 18) return 'Good afternoon';
   return 'Good evening';
 }
 
-/**
- * Animates a numeric value from 0 to `value` over `duration` ms using
- * an ease-out cubic. Returns the current snapshot as state.
- */
-function useCountUp(value: number, duration = 900) {
-  const [shown, setShown] = useState(0);
-  const previous = useRef(0);
-
-  useEffect(() => {
-    const start = Date.now();
-    const from = previous.current;
-    const delta = value - from;
-    let frame: number;
-
-    const tick = () => {
-      const t = Math.min(1, (Date.now() - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setShown(from + delta * eased);
-      if (t < 1) frame = requestAnimationFrame(tick);
-      else previous.current = value;
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [value, duration]);
-
-  return shown;
+function pulseTone(status: PulseStatus): string {
+  switch (status) {
+    case 'Strong':
+      return colors.semantic.info;
+    case 'Steady':
+      return '#99D7FF';
+    case 'Caution':
+      return colors.syfYellow;
+    case 'At Risk':
+      return colors.semantic.urgent;
+  }
 }
 
 export function HomeScreen() {
   const navigation = useNavigation<HomeNav>();
-
   const firstName = useStore((s) => s.firstName);
   const creditLimit = useStore((s) => s.creditLimit);
   const currentBalance = useStore((s) => s.currentBalance);
-  const utilization = useStore((s) => s.utilization());
-  const transactions = useStore((s) => s.transactions);
-  const lumenPrompts = useStore((s) => s.lumenPrompts);
+  const available = useStore((s) => s.available());
+  const utilPct = useStore((s) => s.utilizationPct());
+  const pulseStatus = useStore((s) => s.pulseStatus);
+  const pulseDetail = useStore((s) => s.pulseDetail);
+  const minimumDue = useStore((s) => s.minimumDue);
+  const statementCloseLabel = useStore((s) => s.statementCloseLabel);
+  const dueDateLabel = useStore((s) => s.dueDateLabel);
+  const recommendedPaymentReason = useStore((s) => s.recommendedPaymentReason);
+  const recommendedPaymentAmount = useStore((s) => s.recommendedPaymentAmount);
+  const latestNotification = useStore((s) => s.latestNotification);
   const todayInsight = useStore((s) => s.todayInsight);
-  const paymentDueInDays = useStore((s) => s.paymentDueInDays);
+  const currentRank = useStore((s) => s.currentRank);
+  const rankProgress = useStore((s) => s.rankProgress);
+  const rewardMultiplier = useStore((s) => s.rewardMultiplier);
+  const onTimeStreakMonths = useStore((s) => s.onTimeStreakMonths);
+  const interestCarried = useStore((s) => s.interestCarried);
+  const settledCard = useStore((s) => s.settledCard);
+  const transactions = useStore((s) => s.transactions);
+  const payNow = useStore((s) => s.payNow);
+  const openLumen = useStore((s) => s.openLumen);
+
+  const [mirrorOpen, setMirrorOpen] = useState(false);
 
   const greeting = useMemo(() => greetingFor(new Date()), []);
-  const utilPct = Math.round(utilization * 100);
-  const available = creditLimit - currentBalance;
-
-  // Standing tier drives the yellow "jewelry" treatment.
-  // < 30% util + payment > 7 days away  =  Good Standing (yellow).
-  const goodStanding = utilPct < 30 && paymentDueInDays >= 7;
-
-  // Anchor Day — the personal ritual day (first on-time payment day becomes sacred)
-  const isAnchorDay = paymentDueInDays <= 1;
-
-  const dueTone = isAnchorDay
-    ? { fg: colors.syfYellow, bg: 'rgba(255, 194, 14, 0.16)', border: 'rgba(255, 194, 14, 0.45)' }
-    : paymentDueInDays >= 7
-    ? { fg: colors.syfYellow, bg: 'rgba(255, 194, 14, 0.10)', border: 'rgba(255, 194, 14, 0.30)' }
-    : paymentDueInDays >= 3
-    ? { fg: colors.semantic.info, bg: 'rgba(94, 200, 255, 0.10)', border: 'rgba(94, 200, 255, 0.30)' }
-    : { fg: colors.semantic.urgent, bg: 'rgba(255, 94, 91, 0.10)', border: 'rgba(255, 94, 91, 0.30)' };
-  const utilTone =
-    utilPct < 30
-      ? colors.semantic.info
-      : utilPct < 50
-      ? colors.syfYellow
-      : colors.semantic.urgent;
-
-  const animatedBalance = useCountUp(currentBalance, 1100);
-  const animatedAvailable = useCountUp(available, 1100);
-
-  // Animated utilization bar
-  const fill = useSharedValue(0);
-  useEffect(() => {
-    fill.value = withTiming(Math.min(1, utilPct / 100), {
-      duration: 1100,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [utilPct, fill]);
-  const fillStyle = useAnimatedStyle(() => ({
-    width: `${fill.value * 100}%`,
-  }));
+  const tone = pulseTone(pulseStatus);
+  const next = nextRank(currentRank);
+  const atRisk = pulseStatus === 'At Risk';
+  // Navigate to the most recent transaction that actually has a Pulse breakdown.
+  const latestImpactTxId = useMemo(
+    () => transactions.find((t) => t.impact)?.id,
+    [transactions],
+  );
+  const payNowAmount = recommendedPaymentAmount > 0 ? recommendedPaymentAmount : minimumDue;
 
   return (
-    <ScreenContainer contentStyle={styles.scroll}>
-      {/* Brand row: SYF mark + wordmark on left, status pill on right */}
-      <Animated.View entering={FadeInDown.duration(280)} style={styles.brandRow}>
-        <View style={styles.brandLockup}>
-          <SyfBarMark height={18} variant="yellow" />
-          <Text style={styles.brandWord}>synchrony</Text>
-          <View style={styles.brandDot} />
-          <Text style={styles.brandProduct}>Pulse</Text>
-        </View>
-        <View style={[styles.dueChip, { backgroundColor: dueTone.bg, borderColor: dueTone.border }]}>
-          <View style={[styles.dueDot, { backgroundColor: dueTone.fg }]} />
-          <Text style={[styles.dueText, { color: dueTone.fg }]}>
-            {isAnchorDay
-              ? 'Anchor Day'
-              : paymentDueInDays >= 7
-              ? `On track · ${paymentDueInDays}d`
-              : `Due in ${paymentDueInDays}d`}
+    <ScreenContainer contentStyle={styles.scroll} noTabClearance>
+      {/* Top — greeting + Pulse status */}
+      <Animated.View entering={FadeInDown.duration(300)} style={styles.top}>
+        <Pressable onLongPress={() => setMirrorOpen(true)} delayLongPress={260}>
+          <Text style={styles.greeting}>
+            {greeting}, {firstName.split(' ')[0]}.
           </Text>
-        </View>
+        </Pressable>
+        <Text style={[styles.pulseStatus, { color: tone }]}>Pulse: {pulseStatus}</Text>
+        <Text style={styles.pulseDetail}>{pulseDetail}</Text>
       </Animated.View>
 
-      {/* Hero header — uses the empty space above the card */}
-      <Animated.View entering={FadeInDown.delay(60).duration(340)} style={styles.hero}>
-        <Text style={styles.heroKicker}>{greeting}, {firstName.toLowerCase()}.</Text>
-        <Text style={styles.heroTitle}>Student Card.</Text>
-        <Text style={styles.heroSub}>
-          Your Synchrony Mastercard — built for the next four years.
-        </Text>
+      {/* Hero card */}
+      <Animated.View entering={FadeInDown.delay(70).duration(340)} style={styles.cardSlot}>
+        <CardArt firstName={firstName} settled={settledCard} />
+        <Pressable
+          style={styles.learnMoreBtn}
+          onPress={() => Linking.openURL(PULSE_WEBSITE_URL).catch(() => {})}
+          accessibilityRole="link"
+          accessibilityLabel="Learn more about Pulse by Synchrony"
+        >
+          <Text style={styles.learnMoreText}>Learn more</Text>
+          <Text style={styles.learnMoreChevron}>›</Text>
+        </Pressable>
       </Animated.View>
 
-      {/* The Card — perfectly centered, larger, only animates on tap */}
+      {/* Balance + Payment block — most important section */}
       <Animated.View
-        entering={FadeInDown.delay(140).duration(380)}
-        style={styles.cardSlot}
-      >
-        <CardArt firstName={firstName} settled={goodStanding} />
-      </Animated.View>
-
-      {/* Balance — clear hierarchy: hero balance → secondary available → tertiary util */}
-      <Animated.View
-        entering={FadeInDown.delay(180).duration(380)}
-        style={[styles.balanceCard, styles.afterCard]}
+        entering={FadeInDown.delay(120).duration(340)}
+        style={[styles.payBlock, atRisk && styles.payBlockAtRisk]}
       >
         <Text style={styles.kicker}>CURRENT BALANCE</Text>
-        <Text style={styles.balanceValue}>
-          {formatCurrency(animatedBalance)}
-        </Text>
-        <Text style={styles.availableLine}>
-          <Text style={styles.availableEm}>{formatCurrency(animatedAvailable)}</Text>
-          <Text style={styles.availableMuted}> available of {formatCurrency(creditLimit)}</Text>
+        <Text style={styles.balance}>{formatCurrency(currentBalance)}</Text>
+        <Text style={styles.availLine}>
+          <Text style={[styles.availEm, available < 0 && { color: colors.semantic.urgent }]}>
+            {formatCurrency(available)}
+          </Text>
+          <Text style={styles.availMuted}> available of {formatCurrency(creditLimit)} · {utilPct}% utilization</Text>
         </Text>
 
-        <View style={styles.utilTrack}>
-          <Animated.View
-            style={[
-              styles.utilFill,
-              fillStyle,
-              { backgroundColor: utilTone, shadowColor: utilTone },
-            ]}
-          />
-        </View>
-        <View style={styles.utilFootRow}>
-          <Text style={styles.utilFootLabel}>UTILIZATION</Text>
-          <Text style={[styles.utilFootValue, { color: utilTone }]}>{utilPct}%</Text>
-        </View>
-      </Animated.View>
-
-      {/* Recent Activity — full-size rows (tap to expand → Ask Lumen inline) */}
-      <Animated.View entering={FadeInDown.delay(260).duration(380)} style={styles.activityCard}>
-        <View style={styles.activityHeader}>
-          <Text style={styles.section}>Recent Activity</Text>
-          <Pressable onPress={() => navigation.navigate('Activity')} hitSlop={8}>
-            <Text style={styles.viewAll}>View all →</Text>
+        <View style={styles.payRow}>
+          <Pressable
+            style={[styles.payBtn, styles.payPrimary, atRisk && styles.payPrimaryAtRisk]}
+            onPress={() => payNow(payNowAmount)}
+          >
+            <Text style={[styles.payPrimaryText, atRisk && { color: colors.textPrimary }]}>
+              {atRisk ? `Pay ${formatCurrency(payNowAmount)}` : 'Pay Now'}
+            </Text>
+          </Pressable>
+          <Pressable style={styles.payBtn} onPress={() => navigation.navigate('PayInParts')}>
+            <Text style={styles.payText}>Pay in Parts</Text>
+          </Pressable>
+          <Pressable style={styles.payBtn} onPress={() => navigation.navigate('PayInParts')}>
+            <Text style={styles.payText}>Schedule</Text>
           </Pressable>
         </View>
-        <View>
-          {transactions.slice(0, 3).map((t, i) => (
-            <View key={t.id}>
-              {i > 0 && <View style={styles.divider} />}
-              <TransactionRow
-                transaction={t}
-                onAskLumin={() =>
-                  navigation.navigate('Activity')
-                }
-              />
+
+        <View style={styles.detailGrid}>
+          <View style={styles.detailCol}>
+            <Text style={styles.detailLabel}>Minimum due</Text>
+            <Text style={styles.detailValue}>{formatCurrency(minimumDue)}</Text>
+          </View>
+          <View style={styles.detailCol}>
+            <Text style={styles.detailLabel}>Statement closes</Text>
+            <Text style={styles.detailValue}>{statementCloseLabel}</Text>
+          </View>
+          <View style={styles.detailCol}>
+            <Text style={styles.detailLabel}>Due date</Text>
+            <Text style={styles.detailValue}>{dueDateLabel}</Text>
+          </View>
+        </View>
+
+        <View style={styles.recommend}>
+          <View style={[styles.recommendDot, atRisk && { backgroundColor: colors.semantic.urgent }]} />
+          <Text style={styles.recommendText}>{recommendedPaymentReason}</Text>
+        </View>
+      </Animated.View>
+
+      {/* Tap to Pay Demo entry — compact, unobtrusive */}
+      <Animated.View entering={FadeInDown.delay(150).duration(320)}>
+        <Pressable style={styles.walletCta} onPress={() => navigation.navigate('WalletDemo')}>
+          <View style={styles.walletCtaDot} />
+          <Text style={styles.walletCtaTitle}>Tap to Pay Demo</Text>
+          <Text style={styles.walletCtaChevron}>›</Text>
+        </Pressable>
+      </Animated.View>
+
+      {/* Latest Purchase Impact — tap to expand to full screen */}
+      {latestNotification && (
+        <Animated.View entering={FadeInDown.delay(170).duration(320)}>
+          <Pressable
+            style={[styles.impactCard, atRisk && styles.impactCardAtRisk]}
+            onPress={() =>
+              latestImpactTxId && navigation.navigate('PurchaseImpact', { transactionId: latestImpactTxId })
+            }
+          >
+            <View style={styles.impactHead}>
+              <Text style={styles.kicker}>LATEST PURCHASE IMPACT</Text>
+              {latestNotification.swipeClass && (
+                <Text style={[styles.swipeTag, { color: tone }]}>{latestNotification.swipeClass} Swipe</Text>
+              )}
             </View>
-          ))}
+            <Text style={styles.impactTitle}>{latestNotification.title}</Text>
+            <Text style={styles.impactBody}>{latestNotification.body}</Text>
+            <Text style={styles.impactCta}>See full impact →</Text>
+          </Pressable>
+        </Animated.View>
+      )}
+
+      {/* Rank identity block — prominent */}
+      <Animated.View entering={FadeInDown.delay(210).duration(320)}>
+        <Pressable style={styles.rankCard} onPress={() => navigation.navigate('RankDetail')}>
+          <RankEmblem level={currentRank} progress={rankProgress} size={76} />
+          <View style={styles.rankInfo}>
+            <Text style={[styles.rankName, { color: rankColor(currentRank) }]}>{currentRank} Rank</Text>
+            <Text style={styles.rankMult}>{rewardMultiplier.toFixed(1)}x reward power</Text>
+            <Text style={styles.rankMeta}>
+              {onTimeStreakMonths}-month on-time streak · {formatCurrency(interestCarried)} interest this cycle
+            </Text>
+            {next && (
+              <Text style={styles.rankNext}>
+                {Math.round(rankProgress * 100)}% to {next} →
+              </Text>
+            )}
+          </View>
+        </Pressable>
+      </Animated.View>
+
+      {/* Lumen — single calm observation + contextual actions */}
+      <Animated.View entering={FadeInDown.delay(250).duration(320)} style={styles.lumenCard}>
+        <View style={styles.lumenHead}>
+          <View style={styles.lumenMark}>
+            <Text style={styles.lumenMarkL}>L</Text>
+          </View>
+          <Text style={styles.lumenKicker}>LUMEN</Text>
+        </View>
+        <Text style={styles.lumenBody}>{todayInsight.body}</Text>
+        <View style={styles.lumenActions}>
+          <Pressable style={styles.lumenBtnPrimary} onPress={() => openLumen({ surface: 'home' })}>
+            <Text style={styles.lumenBtnPrimaryText}>Ask Lumen</Text>
+          </Pressable>
+          <Pressable style={styles.lumenBtn} onPress={() => navigation.navigate('PayInParts')}>
+            <Text style={styles.lumenBtnText}>Build plan</Text>
+          </Pressable>
+          <Pressable style={styles.lumenBtn} onPress={() => openLumen({ surface: 'home' })}>
+            <Text style={styles.lumenBtnText}>Explain Pulse</Text>
+          </Pressable>
         </View>
       </Animated.View>
 
-      {/* Ask Lumen */}
-      <Animated.View entering={FadeInDown.delay(340).duration(380)}>
-        <LumenPanel prompts={lumenPrompts} />
+      {/* Quick actions row */}
+      <Animated.View entering={FadeInDown.delay(290).duration(320)} style={styles.quickRow}>
+        <QuickAction label="Activity" onPress={() => navigation.navigate('Activity')} />
+        <QuickAction label="Insights" onPress={() => navigation.navigate('PulseInsights')} />
+        <QuickAction label="Rewards" onPress={() => navigation.navigate('Rewards')} />
+        <QuickAction label="Recap" onPress={() => navigation.navigate('WeeklyRecap')} />
       </Animated.View>
 
-      {/* Today's Insight — yellow jewelry: signals a positive observation */}
-      <Animated.View entering={FadeInDown.delay(420).duration(380)} style={styles.insight}>
-        <View style={styles.insightDot} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={styles.insightKicker}>{todayInsight.kicker}</Text>
-          <Text style={styles.insightBody}>{todayInsight.body}</Text>
+      {/* Future Self Mirror */}
+      <Modal visible={mirrorOpen} transparent animationType="fade" onRequestClose={() => setMirrorOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setMirrorOpen(false)} />
+          <View style={styles.mirrorCard}>
+            <Text style={styles.kicker}>FUTURE SELF MIRROR</Text>
+            <Text style={styles.mirrorHeadline}>
+              If you keep this up, by graduation your available credit could be $2,840 higher than average.
+            </Text>
+            <Text style={styles.mirrorBody}>
+              This is not a prediction. It reflects what your habits are already building.
+            </Text>
+            <Pressable onPress={() => setMirrorOpen(false)} style={styles.closeBtn}>
+              <Text style={styles.closeText}>Close</Text>
+            </Pressable>
+          </View>
         </View>
-      </Animated.View>
+      </Modal>
     </ScreenContainer>
   );
 }
 
+function QuickAction({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable style={styles.quickBtn} onPress={onPress}>
+      <Text style={styles.quickText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  scroll: {
-    gap: spacing.lg, // base rhythm between sections
-  },
-  brandRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  brandLockup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  brandWord: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    letterSpacing: 0.2,
-  },
-  brandDot: {
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
-    backgroundColor: colors.textTertiary,
-    marginHorizontal: 2,
-  },
-  brandProduct: {
-    fontSize: 13,
+  scroll: { gap: spacing.md },
+  top: { gap: 4, marginTop: spacing.sm },
+  greeting: { ...typography.body, color: colors.textTertiary },
+  pulseStatus: {
+    fontSize: 40,
     fontWeight: '700',
-    color: colors.textPrimary,
-    letterSpacing: -0.2,
+    letterSpacing: -1.3,
+    lineHeight: 44,
   },
-  hero: {
-    gap: 4,
-    marginTop: spacing.xs,
-  },
-  heroKicker: {
-    fontSize: 14,
-    fontWeight: '400',
-    color: colors.textTertiary,
-    letterSpacing: -0.1,
-  },
-  heroTitle: {
-    fontSize: 44,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    letterSpacing: -1.8,
-    lineHeight: 48,
-    marginTop: 2,
-  },
-  heroSub: {
-    fontSize: 14,
-    fontWeight: '400',
-    color: colors.textSecondary,
-    marginTop: 4,
-    maxWidth: 320,
-    lineHeight: 20,
-  },
-  cardSlot: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.sm,
-  },
-  afterCard: {
-    marginTop: spacing.md,
-  },
-  dueChip: {
+  pulseDetail: { ...typography.body, color: colors.textSecondary },
+  cardSlot: { alignItems: 'center', gap: 2 },
+  issuerLine: { ...typography.micro, color: colors.textMuted, marginTop: 4, textAlign: 'center' },
+  learnMoreBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    gap: 3,
+    marginTop: 0,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
     borderRadius: radius.pill,
     borderWidth: 1,
-    marginBottom: 6,
+    borderColor: 'rgba(0, 115, 230, 0.28)',
+    backgroundColor: 'rgba(0, 115, 230, 0.08)',
   },
-  dueDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  dueText: {
-    fontSize: 11,
+  learnMoreText: {
+    ...typography.caption,
+    color: colors.syfBlueElectric,
     fontWeight: '600',
-    letterSpacing: 0.2,
   },
-  balanceCard: {
+  learnMoreChevron: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.syfBlueGlow,
+    marginTop: -1,
+  },
+
+  payBlock: {
     borderRadius: radius.lg,
-    padding: spacing.lg,
-    paddingTop: spacing.md,
+    padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.glassBorder,
     backgroundColor: colors.glass,
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
-  kicker: {
-    ...typography.micro,
-    color: colors.textTertiary,
+  payBlockAtRisk: {
+    borderColor: 'rgba(255, 94, 91, 0.45)',
+    backgroundColor: 'rgba(255, 94, 91, 0.07)',
   },
-  balanceValue: {
-    fontSize: 52,
+  kicker: { ...typography.micro, color: colors.textTertiary },
+  balance: {
+    fontSize: 44,
     fontWeight: '700',
     color: colors.textPrimary,
-    letterSpacing: -1.8,
-    lineHeight: 56,
-    marginTop: 2,
+    letterSpacing: -1.5,
+    lineHeight: 48,
     fontVariant: ['tabular-nums'],
   },
-  availableLine: {
-    marginTop: 4,
-    fontSize: 14,
-    lineHeight: 18,
-    fontVariant: ['tabular-nums'],
+  availLine: { ...typography.body },
+  availEm: { color: colors.textPrimary, fontWeight: '600' },
+  availMuted: { color: colors.textTertiary },
+  payRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  payBtn: {
+    flex: 1,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    paddingVertical: 12,
+    alignItems: 'center',
   },
-  availableEm: {
-    color: colors.textPrimary,
-    fontWeight: '600',
+  payPrimary: {
+    backgroundColor: colors.syfYellow,
+    borderColor: colors.syfYellow,
   },
-  availableMuted: {
-    color: colors.textTertiary,
-    fontWeight: '400',
+  payPrimaryAtRisk: {
+    backgroundColor: colors.semantic.urgent,
+    borderColor: colors.semantic.urgent,
   },
-  utilTrack: {
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    overflow: 'hidden',
-    marginTop: spacing.md,
-  },
-  utilFill: {
-    height: '100%',
-    borderRadius: 3,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 6,
-  },
-  utilFootRow: {
+  payPrimaryText: { ...typography.caption, color: '#1A1206', fontWeight: '700' },
+  payText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
+  detailGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  detailCol: { gap: 2 },
+  detailLabel: { ...typography.micro, color: colors.textTertiary, letterSpacing: 0.6 },
+  detailValue: { ...typography.bodyEmphasis, color: colors.textPrimary },
+  recommend: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 8,
+    gap: 8,
+    marginTop: 4,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
   },
-  utilFootLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: colors.textTertiary,
-    letterSpacing: 1.4,
+  recommendDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.syfYellow },
+  recommendText: { ...typography.caption, color: colors.textSecondary, flex: 1 },
+
+  walletCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: 'rgba(94, 200, 255, 0.06)',
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
-  utilFootValue: {
-    fontSize: 13,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    letterSpacing: -0.2,
-  },
-  activityCard: {
+  walletCtaDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.semantic.info },
+  walletCtaTitle: { ...typography.caption, color: colors.textSecondary, fontWeight: '600', flex: 1 },
+  walletCtaChevron: { ...typography.subheading, color: colors.semantic.info },
+
+  impactCard: {
     borderRadius: radius.lg,
-    padding: spacing.sm,
-    paddingTop: spacing.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    gap: 6,
+  },
+  impactCardAtRisk: {
+    borderColor: 'rgba(255, 94, 91, 0.3)',
+  },
+  impactHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  swipeTag: { ...typography.caption, fontWeight: '700' },
+  impactTitle: { ...typography.bodyEmphasis, color: colors.textPrimary },
+  impactBody: { ...typography.body, color: colors.textSecondary },
+  impactCta: { ...typography.caption, color: colors.semantic.info, fontWeight: '600', marginTop: 2 },
+
+  rankCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: colors.glass,
+  },
+  rankInfo: { flex: 1, gap: 2 },
+  rankName: { ...typography.heading },
+  rankMult: { ...typography.bodyEmphasis, color: colors.textPrimary },
+  rankMeta: { ...typography.caption, color: colors.textTertiary, marginTop: 2 },
+  rankNext: { ...typography.caption, color: colors.semantic.info, fontWeight: '600', marginTop: 4 },
+
+  lumenCard: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: colors.glass,
+    padding: spacing.md,
+  },
+  lumenHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  lumenMark: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(94,200,255,0.4)',
+    backgroundColor: 'rgba(94,200,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lumenMarkL: { fontSize: 12, fontWeight: '700', color: colors.semantic.info },
+  lumenKicker: { ...typography.micro, color: colors.semantic.info },
+  lumenBody: { ...typography.body, color: colors.textSecondary, marginTop: 8 },
+  lumenActions: { flexDirection: 'row', gap: 8, marginTop: spacing.sm },
+  lumenBtnPrimary: {
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(94,200,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(94,200,255,0.4)',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  lumenBtnPrimaryText: { ...typography.caption, color: colors.semantic.info, fontWeight: '700' },
+  lumenBtn: {
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    backgroundColor: 'rgba(255,255,255,0.025)',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  activityHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.sm,
-    paddingBottom: spacing.xs,
-  },
-  section: {
-    ...typography.micro,
-    color: colors.textTertiary,
-  },
-  viewAll: {
-    ...typography.caption,
-    color: colors.semantic.info,
-    fontWeight: '600',
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.line,
-    marginHorizontal: spacing.sm,
-  },
-  insight: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+  lumenBtnText: { ...typography.caption, color: colors.textSecondary, fontWeight: '600' },
+
+  quickRow: { flexDirection: 'row', gap: 8 },
+  quickBtn: {
+    flex: 1,
     borderRadius: radius.md,
-    borderLeftWidth: 2,
-    borderLeftColor: colors.syfYellow,
-    backgroundColor: 'rgba(255, 194, 14, 0.06)',
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    paddingVertical: 12,
+    alignItems: 'center',
   },
-  insightDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.syfYellow,
-    marginTop: 6,
-    shadowColor: colors.syfYellow,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 6,
+  quickText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
+
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    padding: spacing.lg,
   },
-  insightKicker: {
-    ...typography.micro,
-    color: colors.syfYellow,
-    letterSpacing: 1.4,
+  mirrorCard: {
+    width: '100%',
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: '#07152F',
+    padding: spacing.lg,
+    gap: spacing.sm,
   },
-  insightBody: {
-    ...typography.body,
-    color: colors.textSecondary,
+  mirrorHeadline: { ...typography.heading, color: colors.textPrimary, marginTop: spacing.xs },
+  mirrorBody: { ...typography.body, color: colors.textSecondary },
+  closeBtn: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
   },
+  closeText: { ...typography.caption, color: colors.textPrimary },
 });

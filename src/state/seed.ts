@@ -44,11 +44,27 @@ const day = 24 * 60 * 60 * 1000;
 export const seedTransactions: Transaction[] = [
   {
     id: 't-1',
-    merchant: 'Starbucks',
+    merchant: 'Blue Bottle Coffee',
     category: 'coffee',
     amount: 6.40,
     occurredAt: now - 2 * 60 * 60 * 1000,
     lesson: 'A small daily purchase. Barely touches utilization — but it adds up if it becomes a habit.',
+    swipeClass: 'Neutral',
+    impactNote: 'Small everyday swipe. Still Strong — barely touches your utilization.',
+    impact: {
+      categoryLabel: 'Coffee & Campus',
+      swipeClass: 'Neutral',
+      pulseFrom: 'Strong',
+      pulseTo: 'Strong',
+      utilBeforePct: 10,
+      utilAfterPct: 11,
+      categoryPace: 'Coffee & Campus is right on pace this week.',
+      rewardPoints: 12,
+      rewardIfEarly: 6,
+      suggestedAction: 'Nothing to do. This is exactly what a student card is for.',
+      lumen:
+        'A small daily purchase like this keeps your account active without pushing utilization, which protects your Gold Rank and 1.8x reward power.',
+    },
   },
   {
     id: 't-2',

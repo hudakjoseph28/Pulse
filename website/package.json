@@ -1,0 +1,9 @@
+{
+  "name": "pulse-by-synchrony-website",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "python3 -m http.server 3456",
+    "start": "npm run dev"
+  }
+}

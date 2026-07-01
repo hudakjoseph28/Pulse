@@ -36,7 +36,7 @@ export function RitualScreen({ navigation }: Props) {
         </Animated.View>
 
         <Animated.View entering={FadeIn.delay(220).duration(600)} style={styles.cardSlot}>
-          <CardArt firstName={name} glowing={glowing} />
+          <CardArt firstName={name} settled={glowing} />
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(380).duration(500)} style={styles.bottomGroup}>

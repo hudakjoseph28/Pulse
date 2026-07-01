@@ -16,6 +16,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { colors, radius, spacing } from '@/theme';
 import { SyfBarMark, SyfBarWatermark } from '@/components/SynchronyMark';
@@ -93,12 +94,12 @@ export function CardArt({ firstName, last4 = '3392', settled = false }: Props) {
       >
         {/* FRONT */}
         <Animated.View style={[styles.card, frontStyle]}>
-          <CardFrontFace name={name} last4={last4} />
+          <CardFrontFace name={name} last4={last4} settled={settled} press={press} />
         </Animated.View>
 
         {/* BACK */}
         <Animated.View style={[styles.card, styles.cardBack, backStyle]}>
-          <CardBackFace last4={last4} />
+          <CardBackFace last4={last4} settled={settled} />
         </Animated.View>
       </Pressable>
     </View>
@@ -107,7 +108,17 @@ export function CardArt({ firstName, last4 = '3392', settled = false }: Props) {
 
 /* ---------- Front face ---------- */
 
-function CardFrontFace({ name, last4 }: { name: string; last4: string }) {
+function CardFrontFace({
+  name,
+  last4,
+  settled,
+  press,
+}: {
+  name: string;
+  last4: string;
+  settled: boolean;
+  press: SharedValue<number>;
+}) {
   return (
     <>
       {/* Base gradient: deep navy → SYF blue → electric */}
@@ -155,7 +166,7 @@ function CardFrontFace({ name, last4 }: { name: string; last4: string }) {
       <View style={styles.top}>
         <View>
           <Text style={styles.wordmark}>pulse</Text>
-          <Text style={styles.tagline}>Credit Companion</Text>
+          <Text style={styles.tagline}>Build your Future · Synchrony</Text>
         </View>
         <View style={styles.syfCorner}>
           <SyfBarMark height={22} variant="yellow" />
@@ -175,8 +186,7 @@ function CardFrontFace({ name, last4 }: { name: string; last4: string }) {
           <Text style={styles.label}>CARDHOLDER</Text>
           <Text style={styles.name}>{name}</Text>
         </View>
-        <View style={{ alignItems: 'flex-end', gap: 8 }}>
-          <Text style={styles.last4}>·· {last4}</Text>
+        <View style={{ alignItems: 'flex-end' }}>
           <MastercardMark />
         </View>
       </View>
@@ -186,7 +196,7 @@ function CardFrontFace({ name, last4 }: { name: string; last4: string }) {
 
 /* ---------- Back face ---------- */
 
-function CardBackFace({ last4 }: { last4: string }) {
+function CardBackFace({ last4, settled }: { last4: string; settled: boolean }) {
   return (
     <>
       <LinearGradient
@@ -310,7 +320,8 @@ const styles = StyleSheet.create({
   wrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: spacing.sm,
+    paddingTop: spacing.xs,
+    paddingBottom: 0,
   },
   cardArea: {
     width: CARD_W,
