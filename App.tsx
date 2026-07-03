@@ -8,6 +8,10 @@ import { RootNavigator } from '@/navigation/RootNavigator';
 import { navigate } from '@/lib/navigation';
 import { requestNotificationPermissions } from '@/lib/notifications';
 import { colors } from '@/theme';
+import { MessageDemoScreen } from './messageDemo';
+
+/** Set EXPO_PUBLIC_PREVIEW_MESSAGE_DEMO=1 to launch the iMessage demo screen */
+const PREVIEW_MESSAGE_DEMO = process.env.EXPO_PUBLIC_PREVIEW_MESSAGE_DEMO === '1';
 
 function routeFromNotificationData(data: unknown) {
   if (!data || typeof data !== 'object') return;
@@ -40,6 +44,17 @@ export default function App() {
 
     return () => sub?.remove();
   }, []);
+
+  if (PREVIEW_MESSAGE_DEMO) {
+    return (
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SafeAreaProvider>
+          <StatusBar style="dark" />
+          <MessageDemoScreen />
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    );
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>

@@ -6,7 +6,9 @@
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
-    "ios": "expo run:ios",
+    "ios": "expo start --ios",
+    "ios:native": "expo run:ios",
+    "ios:message-demo": "EXPO_PUBLIC_PREVIEW_MESSAGE_DEMO=1 expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit"
   },
