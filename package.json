@@ -9,11 +9,11 @@
     "ios": "expo start --ios",
     "ios:native": "expo run:ios",
     "ios:message-demo": "EXPO_PUBLIC_PREVIEW_MESSAGE_DEMO=1 expo start --ios",
+    "ios:landing": "EXPO_PUBLIC_PREVIEW_LANDING=1 expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-navigation/bottom-tabs": "^7.2.0",
     "@react-navigation/native": "^7.0.14",
     "@react-navigation/native-stack": "^7.2.0",
     "babel-preset-expo": "~54.0.10",

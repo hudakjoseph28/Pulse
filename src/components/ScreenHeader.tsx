@@ -7,14 +7,16 @@ import { colors, spacing, typography } from '@/theme';
 type Props = {
   title: string;
   kicker?: string;
+  /** Override default goBack — e.g. always return to Home in demo flows */
+  onBack?: () => void;
 };
 
-export function ScreenHeader({ title, kicker }: Props) {
+export function ScreenHeader({ title, kicker, onBack }: Props) {
   const navigation = useNavigation();
   return (
     <Animated.View entering={FadeIn.duration(250)} style={styles.row}>
       <Pressable
-        onPress={() => navigation.goBack()}
+        onPress={onBack ?? (() => navigation.goBack())}
         style={styles.backBtn}
         hitSlop={8}
         accessibilityRole="button"

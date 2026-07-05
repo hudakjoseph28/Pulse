@@ -1,7 +1,5 @@
 import { create } from 'zustand';
-import { seedAchievements, seedInsight, seedTransactions } from './seed';
-import { seedChallenges } from './challenges';
-import { lumenMessages } from './lumen';
+import { seedTransactions } from './seed';
 import { seedPayments, rankMultiplier } from './rank';
 import { seedPartnerBoosts, redemptionTarget } from './partners';
 import {
@@ -15,15 +13,10 @@ import { computePulse, pulseDetail, recommendedPayment, type PulseFlags } from '
 import { haptics } from '@/lib/haptics';
 import { schedulePurchaseNotification } from '@/lib/notifications';
 import type {
-  Achievement,
-  AchievementId,
-  Challenge,
   CreditHabitScore,
   CreditHealth,
   Habit,
   HealthBand,
-  Insight,
-  LumenMessage,
   LumenPrompt,
   PartnerBoost,
   PayPlanId,
@@ -36,35 +29,21 @@ import type {
   PurchaseKind,
   PurchaseSource,
   LumenContext,
-  LumenTrigger,
   PaymentRecord,
   RankLevel,
   RedemptionTarget,
   ScheduledPayment,
-  SimulatorEntry,
   SwipeClass,
   SpendingSlice,
   Transaction,
 } from './types';
 
 type State = {
-  onboarded: boolean;
   firstName: string;
   creditScore: number;
   creditLimit: number;
   currentBalance: number;
-  streakDays: number;
-  xp: number;
-  achievements: Achievement[];
   transactions: Transaction[];
-  insight: Insight;
-  pendingCelebration: CelebrationPayload | null;
-
-  // Phase 2 (retained for legacy screens)
-  challenges: Challenge[];
-  lumenMessages: LumenMessage[];
-  activeLumen: LumenMessage | null;
-  simulatorHistory: SimulatorEntry[];
 
   payments: PaymentRecord[];
   currentRank: RankLevel;
@@ -122,12 +101,6 @@ type State = {
   weeklyGoingOutSpend: number;
   missedPayment: boolean;
 };
-
-export type CelebrationPayload =
-  | { kind: 'activation'; title: string; subtitle: string }
-  | { kind: 'achievement'; achievement: Achievement }
-  | { kind: 'xp'; amount: number; reason: string }
-  | { kind: 'challenge'; challenge: Challenge };
 
 // ─── Pulse flags derived from pace bookkeeping ──────────────────────────────
 type PaceState = Pick<
@@ -209,11 +182,11 @@ type PurchaseDef = {
 };
 
 const PURCHASES: Record<PurchaseKind, PurchaseDef> = {
-  coffee: {
-    merchant: 'Coffee',
-    amount: 6.4,
-    category: 'coffee',
-    categoryLabel: 'Coffee & Campus',
+  uconn: {
+    merchant: 'UConn Gameday',
+    amount: 31.5,
+    category: 'entertainment',
+    categoryLabel: 'Entertainment',
     swipeClass: 'Neutral',
   },
   bookstore: {
@@ -261,25 +234,11 @@ const PURCHASES: Record<PurchaseKind, PurchaseDef> = {
 };
 
 type Actions = {
-  completeOnboarding: (firstName: string) => void;
-  awardXp: (amount: number, reason: string) => void;
-  unlockAchievement: (id: AchievementId) => void;
-  consumeCelebration: () => void;
-  tapPulseRing: () => void;
   utilization: () => number;
   utilizationPct: () => number;
   available: () => number;
   healthBand: () => HealthBand;
 
-  completeChallenge: (id: string) => void;
-  triggerLumen: (trigger: LumenTrigger) => void;
-  dismissLumen: () => void;
-  recordSimulation: (entry: SimulatorEntry) => void;
-  simulatedUtilization: (purchaseAmount: number) => number;
-  simulatedScore: (purchaseAmount: number) => number;
-  simulatedHealthBand: (purchaseAmount: number) => HealthBand;
-
-  // New product actions
   addDemoPurchase: (kind: PurchaseKind, source?: PurchaseSource) => void;
   payNow: (amount: number) => void;
   payPlanPreviews: () => PayPlanPreview[];
@@ -292,24 +251,11 @@ type Actions = {
 };
 
 export const useStore = create<State & Actions>((set, get) => ({
-  /* Onboarding/auth disabled for demo — the only thing it collected was a name.
-     Mock profile: Joseph Hudak. */
-  onboarded: true,
   firstName: 'Joseph Hudak',
   creditScore: 712,
   creditLimit: DEMO_DEFAULTS.creditLimit,
   currentBalance: DEMO_DEFAULTS.currentBalance,
-  streakDays: 1,
-  xp: 0,
-  achievements: seedAchievements,
   transactions: seedTransactions,
-  insight: seedInsight,
-  pendingCelebration: null,
-
-  challenges: seedChallenges,
-  lumenMessages,
-  activeLumen: null,
-  simulatorHistory: [],
 
   payments: seedPayments,
   currentRank: DEMO_DEFAULTS.currentRank,
@@ -339,8 +285,8 @@ export const useStore = create<State & Actions>((set, get) => ({
   pulseDetail: initialDerived.pulseDetail,
   latestNotification: {
     id: 'n-seed',
-    title: 'Blue Bottle Coffee · $6.40',
-    body: 'Small everyday swipe. Still Strong — barely touches your utilization.',
+    title: 'UConn Gameday · $31.50',
+    body: 'Neutral Swipe. Game day ticket + pretzel & soda — still Strong.',
     createdAt: Date.now() - 30 * 60 * 1000,
     kind: 'purchase',
     swipeClass: 'Neutral',
@@ -372,44 +318,6 @@ export const useStore = create<State & Actions>((set, get) => ({
   weeklyGoingOutSpend: 0,
   missedPayment: false,
 
-  completeOnboarding: (firstName) => {
-    /* Onboarding flow commented out — app boots straight into the demo with mock
-       profile (Joseph Hudak). Kept so onboarding screens still type-check if
-       re-enabled later. */
-    const trimmed = firstName.trim() || 'Joseph Hudak';
-    set({
-      onboarded: true,
-      firstName: trimmed,
-      pendingCelebration: {
-        kind: 'activation',
-        title: 'Your card is alive.',
-        subtitle: `Welcome to Pulse, ${trimmed.split(' ')[0]}.`,
-      },
-    });
-    get().unlockAchievement('first-breath');
-  },
-
-  awardXp: (amount, reason) => {
-    set((s) => ({
-      xp: s.xp + amount,
-      pendingCelebration: s.pendingCelebration ?? { kind: 'xp', amount, reason },
-    }));
-  },
-
-  unlockAchievement: (id) => {
-    const target = get().achievements.find((a) => a.id === id);
-    if (!target || target.unlockedAt) return;
-    const unlocked: Achievement = { ...target, unlockedAt: Date.now() };
-    set((s) => ({
-      achievements: s.achievements.map((a) => (a.id === id ? unlocked : a)),
-      xp: s.xp + target.xpReward,
-    }));
-  },
-
-  consumeCelebration: () => set({ pendingCelebration: null }),
-
-  tapPulseRing: () => {},
-
   utilization: () => {
     const { currentBalance, creditLimit } = get();
     if (creditLimit <= 0) return 0;
@@ -422,59 +330,6 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   healthBand: () => {
     const u = get().utilization();
-    if (u < 0.1) return 'excellent';
-    if (u < 0.3) return 'good';
-    if (u < 0.5) return 'fair';
-    return 'poor';
-  },
-
-  completeChallenge: (id) => {
-    const challenge = get().challenges.find((c) => c.id === id);
-    if (!challenge || challenge.completedAt) return;
-    const completed = { ...challenge, completedAt: Date.now(), progress: 1 };
-    set((s) => ({
-      challenges: s.challenges.map((c) => (c.id === id ? completed : c)),
-    }));
-  },
-
-  triggerLumen: (trigger) => {
-    const { lumenMessages: msgs, activeLumen } = get();
-    if (activeLumen) return;
-    const msg = msgs.find((m) => m.trigger === trigger && !m.seenAt);
-    if (!msg) return;
-    set({ activeLumen: msg });
-  },
-
-  dismissLumen: () => {
-    const { activeLumen, lumenMessages: msgs } = get();
-    if (!activeLumen) return;
-    set({
-      activeLumen: null,
-      lumenMessages: msgs.map((m) => (m.id === activeLumen.id ? { ...m, seenAt: Date.now() } : m)),
-    });
-  },
-
-  recordSimulation: (entry) => {
-    set((s) => ({ simulatorHistory: [entry, ...s.simulatorHistory].slice(0, 10) }));
-  },
-
-  simulatedUtilization: (purchaseAmount) => {
-    const { currentBalance, creditLimit } = get();
-    if (creditLimit <= 0) return 0;
-    return Math.max(0, (currentBalance + purchaseAmount) / creditLimit);
-  },
-
-  simulatedScore: (purchaseAmount) => {
-    const { creditScore } = get();
-    const baseUtil = get().utilization();
-    const newUtil = get().simulatedUtilization(purchaseAmount);
-    const delta = newUtil - baseUtil;
-    const impact = Math.round(delta * 80);
-    return Math.max(300, Math.min(850, creditScore - impact));
-  },
-
-  simulatedHealthBand: (purchaseAmount) => {
-    const u = get().simulatedUtilization(purchaseAmount);
     if (u < 0.1) return 'excellent';
     if (u < 0.3) return 'good';
     if (u < 0.5) return 'fair';
@@ -528,13 +383,13 @@ export const useStore = create<State & Actions>((set, get) => ({
     let body = 'Purchase recorded. Still in the safe zone.';
     let notifBody = 'Neutral Swipe. Purchase recorded. Pulse stays steady.';
 
-    if (kind === 'coffee') {
-      body = 'Small everyday swipe. Still Strong — barely touches your utilization.';
-      categoryPace = 'Coffee & Campus is right on pace this week.';
+    if (kind === 'uconn') {
+      body = 'Neutral Swipe. Game day ticket + pretzel & soda — still Strong.';
+      categoryPace = 'Entertainment is right on pace this week.';
       suggestedAction = 'Nothing to do. This is exactly what a student card is for.';
       lumen =
-        'A small daily purchase like this keeps your account active without pushing utilization, which protects your Gold Rank and 1.8x reward power.';
-      notifBody = 'Neutral Swipe. Small everyday purchase. Pulse stays Strong.';
+        'A game day ticket with pretzel and soda is the kind of planned campus spend that keeps your account active without pushing utilization — your Gold Rank stays protected.';
+      notifBody = 'Neutral Swipe. Husky ticket + pretzel & soda. Pulse stays Strong.';
     } else if (kind === 'bookstore') {
       body = 'Smart Swipe. Planned essential purchase — a strong signal to lenders.';
       categoryPace = 'Education spending is rare and planned — exactly the kind of spend that builds your profile.';
@@ -965,8 +820,8 @@ export const useStore = create<State & Actions>((set, get) => ({
       earlyPayStreakMonths: DEMO_DEFAULTS.earlyPayStreakMonths,
       latestNotification: {
         id: 'n-seed',
-        title: 'Blue Bottle Coffee · $6.40',
-        body: 'Small everyday swipe. Still Strong — barely touches your utilization.',
+        title: 'UConn Gameday · $31.50',
+        body: 'Neutral Swipe. Game day ticket + pretzel & soda — still Strong.',
         createdAt: Date.now(),
         kind: 'purchase',
         swipeClass: 'Neutral',

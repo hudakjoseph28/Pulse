@@ -1,42 +1,27 @@
 import React, { useMemo, useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { CardArt } from '@/components/CardArt';
+import { HOME_CARD_GAP, HomeHeader } from '@/components/HomeHeader';
 import { RankEmblem } from '@/components/RankEmblem';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { formatCurrency } from '@/lib/format';
+import { pulseHeroColor } from '@/lib/pulse';
 import { useStore } from '@/state/store';
 import { nextRank, rankColor } from '@/state/rank';
 import type { AppStackParamList } from '@/navigation/types';
-import type { PulseStatus } from '@/state/types';
 import { PULSE_WEBSITE_URL } from '@/config/website';
 
 type HomeNav = NativeStackNavigationProp<AppStackParamList>;
 
-function greetingFor(date: Date): string {
-  const h = date.getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
-}
-
-function pulseTone(status: PulseStatus): string {
-  switch (status) {
-    case 'Strong':
-      return colors.semantic.info;
-    case 'Steady':
-      return '#99D7FF';
-    case 'Caution':
-      return colors.syfYellow;
-    case 'At Risk':
-      return colors.semantic.urgent;
-  }
-}
-
 export function HomeScreen() {
+  const insets = useSafeAreaInsets();
+  const { width: screenW } = useWindowDimensions();
+  const contentWidth = screenW - spacing.lg * 2;
   const navigation = useNavigation<HomeNav>();
   const firstName = useStore((s) => s.firstName);
   const creditLimit = useStore((s) => s.creditLimit);
@@ -44,7 +29,6 @@ export function HomeScreen() {
   const available = useStore((s) => s.available());
   const utilPct = useStore((s) => s.utilizationPct());
   const pulseStatus = useStore((s) => s.pulseStatus);
-  const pulseDetail = useStore((s) => s.pulseDetail);
   const minimumDue = useStore((s) => s.minimumDue);
   const statementCloseLabel = useStore((s) => s.statementCloseLabel);
   const dueDateLabel = useStore((s) => s.dueDateLabel);
@@ -57,6 +41,9 @@ export function HomeScreen() {
   const rewardMultiplier = useStore((s) => s.rewardMultiplier);
   const onTimeStreakMonths = useStore((s) => s.onTimeStreakMonths);
   const interestCarried = useStore((s) => s.interestCarried);
+  const pulsePoints = useStore((s) => s.pulsePoints);
+  const redemptionTarget = useStore((s) => s.redemptionTarget);
+  const paymentDueInDays = useStore((s) => s.paymentDueInDays);
   const settledCard = useStore((s) => s.settledCard);
   const transactions = useStore((s) => s.transactions);
   const payNow = useStore((s) => s.payNow);
@@ -64,8 +51,7 @@ export function HomeScreen() {
 
   const [mirrorOpen, setMirrorOpen] = useState(false);
 
-  const greeting = useMemo(() => greetingFor(new Date()), []);
-  const tone = pulseTone(pulseStatus);
+  const tone = pulseHeroColor(pulseStatus);
   const next = nextRank(currentRank);
   const atRisk = pulseStatus === 'At Risk';
   // Navigate to the most recent transaction that actually has a Pulse breakdown.
@@ -76,21 +62,26 @@ export function HomeScreen() {
   const payNowAmount = recommendedPaymentAmount > 0 ? recommendedPaymentAmount : minimumDue;
 
   return (
-    <ScreenContainer contentStyle={styles.scroll} noTabClearance>
-      {/* Top — greeting + Pulse status */}
-      <Animated.View entering={FadeInDown.duration(300)} style={styles.top}>
-        <Pressable onLongPress={() => setMirrorOpen(true)} delayLongPress={260}>
-          <Text style={styles.greeting}>
-            {greeting}, {firstName.split(' ')[0]}.
-          </Text>
-        </Pressable>
-        <Text style={[styles.pulseStatus, { color: tone }]}>Pulse: {pulseStatus}</Text>
-        <Text style={styles.pulseDetail}>{pulseDetail}</Text>
-      </Animated.View>
+    <ScreenContainer
+      contentStyle={[styles.scroll, { paddingTop: insets.top }]}
+      noTabClearance
+    >
+      <HomeHeader
+        pulseStatus={pulseStatus}
+        balance={currentBalance}
+        creditLimit={creditLimit}
+        pulsePoints={pulsePoints}
+        redemptionRequiredPoints={redemptionTarget.requiredPoints}
+        paymentDueInDays={paymentDueInDays}
+        dueDateLabel={dueDateLabel}
+        onLongPress={() => setMirrorOpen(true)}
+      />
 
       {/* Hero card */}
-      <Animated.View entering={FadeInDown.delay(70).duration(340)} style={styles.cardSlot}>
-        <CardArt firstName={firstName} settled={settledCard} />
+      <Animated.View entering={FadeInDown.delay(100).duration(380)} style={styles.cardSlot}>
+        <View style={[shadow.blueGlow, styles.cardGlow]}>
+          <CardArt firstName={firstName} settled={settledCard} width={contentWidth} />
+        </View>
         <Pressable
           style={styles.learnMoreBtn}
           onPress={() => Linking.openURL(PULSE_WEBSITE_URL).catch(() => {})}
@@ -104,7 +95,7 @@ export function HomeScreen() {
 
       {/* Balance + Payment block — most important section */}
       <Animated.View
-        entering={FadeInDown.delay(120).duration(340)}
+        entering={FadeInDown.delay(160).duration(380)}
         style={[styles.payBlock, atRisk && styles.payBlockAtRisk]}
       >
         <Text style={styles.kicker}>CURRENT BALANCE</Text>
@@ -152,15 +143,6 @@ export function HomeScreen() {
           <View style={[styles.recommendDot, atRisk && { backgroundColor: colors.semantic.urgent }]} />
           <Text style={styles.recommendText}>{recommendedPaymentReason}</Text>
         </View>
-      </Animated.View>
-
-      {/* Tap to Pay Demo entry — compact, unobtrusive */}
-      <Animated.View entering={FadeInDown.delay(150).duration(320)}>
-        <Pressable style={styles.walletCta} onPress={() => navigation.navigate('WalletDemo')}>
-          <View style={styles.walletCtaDot} />
-          <Text style={styles.walletCtaTitle}>Tap to Pay Demo</Text>
-          <Text style={styles.walletCtaChevron}>›</Text>
-        </Pressable>
       </Animated.View>
 
       {/* Latest Purchase Impact — tap to expand to full screen */}
@@ -265,29 +247,17 @@ function QuickAction({ label, onPress }: { label: string; onPress: () => void })
 }
 
 const styles = StyleSheet.create({
-  scroll: { gap: spacing.md },
-  top: { gap: 4, marginTop: spacing.sm },
-  greeting: { ...typography.body, color: colors.textTertiary },
-  pulseStatus: {
-    fontSize: 40,
-    fontWeight: '700',
-    letterSpacing: -1.3,
-    lineHeight: 44,
-  },
-  pulseDetail: { ...typography.body, color: colors.textSecondary },
-  cardSlot: { alignItems: 'center', gap: 2 },
+  scroll: { gap: HOME_CARD_GAP },
+  cardSlot: { width: '100%', gap: spacing.xxs },
+  cardGlow: { width: '100%' },
   issuerLine: { ...typography.micro, color: colors.textMuted, marginTop: 4, textAlign: 'center' },
   learnMoreBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    marginTop: 0,
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 115, 230, 0.28)',
-    backgroundColor: 'rgba(0, 115, 230, 0.08)',
+    alignSelf: 'center',
+    gap: 2,
+    paddingVertical: 2,
+    paddingHorizontal: 4,
   },
   learnMoreText: {
     ...typography.caption,
@@ -364,21 +334,6 @@ const styles = StyleSheet.create({
   },
   recommendDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.syfYellow },
   recommendText: { ...typography.caption, color: colors.textSecondary, flex: 1 },
-
-  walletCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
-    backgroundColor: 'rgba(94, 200, 255, 0.06)',
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  walletCtaDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.semantic.info },
-  walletCtaTitle: { ...typography.caption, color: colors.textSecondary, fontWeight: '600', flex: 1 },
-  walletCtaChevron: { ...typography.subheading, color: colors.semantic.info },
 
   impactCard: {
     borderRadius: radius.lg,

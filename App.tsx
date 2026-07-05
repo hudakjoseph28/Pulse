@@ -1,5 +1,5 @@
 import 'react-native-gesture-handler';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -9,9 +9,12 @@ import { navigate } from '@/lib/navigation';
 import { requestNotificationPermissions } from '@/lib/notifications';
 import { colors } from '@/theme';
 import { MessageDemoScreen } from './messageDemo';
+import { LandingScreen } from '@/screens/LandingScreen';
 
 /** Set EXPO_PUBLIC_PREVIEW_MESSAGE_DEMO=1 to launch the iMessage demo screen */
 const PREVIEW_MESSAGE_DEMO = process.env.EXPO_PUBLIC_PREVIEW_MESSAGE_DEMO === '1';
+/** Set EXPO_PUBLIC_PREVIEW_LANDING=1 to launch the product landing screen */
+const PREVIEW_LANDING = process.env.EXPO_PUBLIC_PREVIEW_LANDING === '1';
 
 function routeFromNotificationData(data: unknown) {
   if (!data || typeof data !== 'object') return;
@@ -19,6 +22,23 @@ function routeFromNotificationData(data: unknown) {
   if (d.openScreen === 'PurchaseImpact' && typeof d.transactionId === 'string') {
     navigate('PurchaseImpact', { transactionId: d.transactionId });
   }
+}
+
+function MessageDemoPreviewRoot() {
+  const [showLanding, setShowLanding] = useState(false);
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        {showLanding ? (
+          <LandingScreen onEnterApp={() => setShowLanding(false)} />
+        ) : (
+          <MessageDemoScreen onOpenPulseWebsite={() => setShowLanding(true)} />
+        )}
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
 }
 
 export default function App() {
@@ -45,15 +65,19 @@ export default function App() {
     return () => sub?.remove();
   }, []);
 
-  if (PREVIEW_MESSAGE_DEMO) {
+  if (PREVIEW_LANDING) {
     return (
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
           <StatusBar style="dark" />
-          <MessageDemoScreen />
+          <LandingScreen />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     );
+  }
+
+  if (PREVIEW_MESSAGE_DEMO) {
+    return <MessageDemoPreviewRoot />;
   }
 
   return (

@@ -13,10 +13,10 @@ import type { PurchaseKind } from '@/state/types';
 
 type Scenario = { kind: PurchaseKind; merchant: string; amount: number; category: string };
 
-// Main demo path first (Coffee, Bookstore, Night Out, Food Delivery); the
+// Main demo path first (UConn Gameday, Bookstore, Night Out, Food Delivery); the
 // Unplanned Purchase stays available only as an optional edge case, last.
 const SCENARIOS: Scenario[] = [
-  { kind: 'coffee', merchant: 'Coffee', amount: 6.4, category: 'Coffee & Campus' },
+  { kind: 'uconn', merchant: 'UConn Gameday', amount: 31.5, category: 'Entertainment' },
   { kind: 'bookstore', merchant: 'Campus Bookstore', amount: 86, category: 'Education' },
   { kind: 'nightout', merchant: 'Night Out', amount: 76.4, category: 'Going Out' },
   { kind: 'delivery', merchant: 'Food Delivery', amount: 28.9, category: 'Food Delivery' },
@@ -28,7 +28,7 @@ const SCENARIOS: Scenario[] = [
 export function WalletDemoScreen() {
   const navigation = useNavigation();
   const addDemoPurchase = useStore((s) => s.addDemoPurchase);
-  const [selectedKind, setSelectedKind] = useState<PurchaseKind>('coffee');
+  const [selectedKind, setSelectedKind] = useState<PurchaseKind>('uconn');
   const [confirmed, setConfirmed] = useState(false);
 
   const scenario = SCENARIOS.find((s) => s.kind === selectedKind)!;

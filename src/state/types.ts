@@ -1,26 +1,5 @@
-export type Level = {
-  index: number;
-  name: 'Seedling' | 'Sprout' | 'Bloom' | 'Flourish' | 'Summit' | 'Legacy';
-  xpRequired: number;
-};
-
-export type AchievementId =
-  | 'first-breath'
-  | 'steady-hands'
-  | 'thirty-percent-club'
-  | 'the-investor'
-  | 'first-streak';
-
-export type Achievement = {
-  id: AchievementId;
-  title: string;
-  description: string;
-  xpReward: number;
-  unlockedAt: number | null;
-};
-
 export type TransactionCategory =
-  | 'coffee'
+  | 'entertainment'
   | 'dining'
   | 'transport'
   | 'shopping'
@@ -55,55 +34,7 @@ export type PurchaseImpact = {
   lumen: string;
 };
 
-export type Insight = {
-  id: string;
-  headline: string;
-  detail: string;
-  tone: 'positive' | 'neutral' | 'gentle';
-};
-
 export type HealthBand = 'excellent' | 'good' | 'fair' | 'poor';
-
-export type ChallengeCadence = 'daily' | 'weekly' | 'anytime';
-
-export type Challenge = {
-  id: string;
-  title: string;
-  description: string;
-  cadence: ChallengeCadence;
-  xpReward: number;
-  completedAt: number | null;
-  /** 0–1 current progress */
-  progress: number;
-  lesson: string;
-  achievementUnlock?: AchievementId;
-};
-
-export type LumenTrigger =
-  | 'app-open'
-  | 'simulator-used'
-  | 'utilization-good'
-  | 'streak-3'
-  | 'transaction-expanded'
-  | 'grow-tab'
-  | 'rewards-tab'
-  | 'achievement-unlocked'
-  | 'challenge-completed';
-
-export type LumenMessage = {
-  id: string;
-  text: string;
-  trigger: LumenTrigger;
-  seenAt: number | null;
-};
-
-export type SimulatorEntry = {
-  purchaseAmount: number;
-  simulatedBalance: number;
-  simulatedUtilization: number;
-  simulatedScore: number;
-  createdAt: number;
-};
 
 // ─── Prompt 2.5 Refined Types ───────────────────────────────────────────────
 
@@ -178,7 +109,7 @@ export type RedemptionTarget = {
 
 /** Simulated purchases the demo can trigger from the Wallet Demo / Activity. */
 export type PurchaseKind =
-  | 'coffee'
+  | 'uconn'
   | 'bookstore'
   | 'target'
   | 'spotify'
@@ -238,18 +169,6 @@ export type CreditHabitScore = {
     consistency: number;
     learning: number;
   };
-};
-
-export type LuminInsight = {
-  budgetContext: string;
-  creditImpact: string;
-  rankConnection: string;
-  recommendation: string;
-};
-
-export type TransactionV2 = Transaction & {
-  location: string;
-  creditImpact: 'Low' | 'Medium' | 'High';
 };
 
 // ─── Credit Companion Refresh ───────────────────────────────────────────────

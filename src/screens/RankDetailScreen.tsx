@@ -1,161 +1,310 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { LumenButton } from '@/components/LumenButton';
 import { RankEmblem } from '@/components/RankEmblem';
+import { RankJourney } from '@/components/rank/RankJourney';
+import { Scorecard } from '@/components/rank/Scorecard';
 import { colors, radius, spacing, typography } from '@/theme';
-import { formatCurrency } from '@/lib/format';
 import { useStore } from '@/state/store';
-import { nextRank, rankColor, rankMultiplier } from '@/state/rank';
+import {
+  nextRank,
+  nextRankRequirements,
+  rankBenefits,
+  rankCashbackPct,
+  rankColor,
+  rankPartnerPerks,
+} from '@/state/rank';
+import type { AppStackParamList } from '@/navigation/types';
 
-function StreakChip({ label, active }: { label: string; active: boolean }) {
+type Nav = NativeStackNavigationProp<AppStackParamList>;
+
+function RequirementRow({ label, done }: { label: string; done: boolean }) {
   return (
-    <View style={[styles.chip, active ? styles.chipOn : styles.chipOff]}>
-      <View style={[styles.chipDot, { backgroundColor: active ? colors.semantic.healthy : colors.textMuted }]} />
-      <Text style={[styles.chipText, { color: active ? colors.textPrimary : colors.textTertiary }]}>{label}</Text>
+    <View style={styles.reqRow}>
+      <Text style={[styles.reqIcon, done && styles.reqDone]}>{done ? '✓' : '○'}</Text>
+      <Text style={[styles.reqLabel, done && styles.reqLabelDone]}>{label}</Text>
     </View>
   );
 }
 
 export function RankDetailScreen() {
+  const navigation = useNavigation<Nav>();
   const currentRank = useStore((s) => s.currentRank);
   const rankProgress = useStore((s) => s.rankProgress);
-  const rewardMultiplier = useStore((s) => s.rewardMultiplier);
   const onTimeStreakMonths = useStore((s) => s.onTimeStreakMonths);
-  const earlyPayStreakMonths = useStore((s) => s.earlyPayStreakMonths);
-  const safeUtilizationStreakMonths = useStore((s) => s.safeUtilizationStreakMonths);
-  const noInterestStreakMonths = useStore((s) => s.noInterestStreakMonths);
   const avgUtilizationPct = useStore((s) => s.avgUtilizationPct);
-  const interestCarried = useStore((s) => s.interestCarried);
+  const pulsePoints = useStore((s) => s.pulsePoints);
   const partnerBoosts = useStore((s) => s.partnerBoosts);
 
   const next = nextRank(currentRank);
-  const nextMult = next ? rankMultiplier[next] : null;
   const color = rankColor(currentRank);
+  const pctToNext = Math.round(rankProgress * 100);
+  const cashback = rankCashbackPct[currentRank];
+
+  const requirements = useMemo(
+    () =>
+      nextRankRequirements(currentRank, rankProgress, {
+        avgUtilizationPct,
+        onTimeStreakMonths,
+        pulsePoints,
+      }),
+    [currentRank, rankProgress, avgUtilizationPct, onTimeStreakMonths, pulsePoints],
+  );
+
+  const unlockedBoosts = partnerBoosts.filter((b) => b.unlocked).slice(0, 5);
+  const perks = rankPartnerPerks[currentRank];
 
   return (
     <ScreenContainer noTabClearance>
-      <ScreenHeader title="Rank" kicker="IDENTITY" />
+      <ScreenHeader
+        title="Rank"
+        kicker="PROGRESSION"
+        onBack={() => navigation.navigate('Home')}
+      />
 
-      {/* Emblem hero */}
-      <Animated.View entering={FadeInDown.delay(40).duration(320)} style={styles.hero}>
-        <RankEmblem level={currentRank} progress={rankProgress} size={104} />
-        <Text style={[styles.rankName, { color }]}>{currentRank} Rank</Text>
-        <Text style={styles.rankMult}>{rewardMultiplier.toFixed(1)}x reward power</Text>
-        <LumenButton surface="rank" label={`Why am I ${currentRank}?`} style={{ marginTop: spacing.sm }} />
+      {/* Hero */}
+      <Animated.View entering={FadeInDown.duration(320)} style={styles.hero}>
+        <Text style={[styles.heroKicker, { color }]}>{currentRank.toUpperCase()}</Text>
+        <RankEmblem level={currentRank} progress={rankProgress} size={96} />
+        <Text style={[styles.heroTitle, { color }]}>{currentRank} Rank</Text>
+        <Text style={styles.heroCashback}>{cashback}% Partner Cashback</Text>
+        {next && (
+          <Text style={styles.heroProgress}>
+            {pctToNext}% to {next}
+          </Text>
+        )}
       </Animated.View>
 
-      {/* Why you have this rank */}
-      <Animated.View entering={FadeInDown.delay(90).duration(320)} style={styles.card}>
-        <Text style={styles.kicker}>WHY YOU HAVE THIS RANK</Text>
-        <Text style={styles.bullet}>· {onTimeStreakMonths}-month on-time payment streak</Text>
-        <Text style={styles.bullet}>· {avgUtilizationPct}% average utilization (safe zone)</Text>
-        <Text style={styles.bullet}>· {formatCurrency(interestCarried)} interest carried this cycle</Text>
-        <Text style={styles.bullet}>· {noInterestStreakMonths}-month No-Interest Streak</Text>
+      {/* Journey */}
+      <Animated.View entering={FadeInDown.delay(60).duration(320)}>
+        <RankJourney currentRank={currentRank} />
+        <Pressable style={styles.ladderBtn} onPress={() => navigation.navigate('RankLadder')}>
+          <Text style={styles.ladderBtnText}>View All Ranks →</Text>
+        </Pressable>
       </Animated.View>
 
-      {/* Benefits */}
-      <Animated.View entering={FadeInDown.delay(140).duration(320)} style={styles.card}>
-        <Text style={styles.kicker}>WHAT THIS RANK GIVES YOU</Text>
-        <Text style={styles.bullet}>· {rewardMultiplier.toFixed(1)}x Pulse Points on every purchase</Text>
-        <Text style={styles.bullet}>· Eligible for premium Partner Boosts</Text>
-        <Text style={styles.bullet}>· Rank protection when you pay responsibly</Text>
-      </Animated.View>
-
-      {/* Active streaks */}
-      <Animated.View entering={FadeInDown.delay(190).duration(320)} style={styles.card}>
-        <Text style={styles.kicker}>ACTIVE STREAKS</Text>
-        <View style={styles.chipWrap}>
-          <StreakChip label={`On-Time · ${onTimeStreakMonths}mo`} active />
-          <StreakChip label={`Early Pay · ${earlyPayStreakMonths}mo`} active />
-          <StreakChip label={`Safe Utilization · ${safeUtilizationStreakMonths}mo`} active />
-          <StreakChip label={`No-Interest · ${noInterestStreakMonths}mo`} active />
+      {/* Why am I this rank — scorecards */}
+      <Animated.View entering={FadeInDown.delay(110).duration(320)} style={styles.section}>
+        <Text style={styles.kicker}>WHY YOU&apos;RE {currentRank.toUpperCase()}</Text>
+        <View style={styles.scoreGrid}>
+          <Scorecard
+            icon="🛡️"
+            label="Payment Streak"
+            value={`${onTimeStreakMonths} months`}
+            grade="Excellent"
+          />
+          <Scorecard
+            icon="📈"
+            label="Utilization"
+            value={`${avgUtilizationPct}%`}
+            grade={avgUtilizationPct < 30 ? 'Healthy' : 'Watch'}
+            tone={avgUtilizationPct < 30 ? 'good' : 'warn'}
+          />
+          <Scorecard icon="✓" label="On-Time Payments" value="100%" grade="Perfect" />
+          <Scorecard icon="🔍" label="Hard Inquiries" value="0" grade="Great" />
         </View>
       </Animated.View>
 
-      {/* Next rank */}
+      {/* Next rank requirements */}
       {next && (
-        <Animated.View entering={FadeInDown.delay(240).duration(320)} style={styles.nextCard}>
-          <Text style={styles.kicker}>NEXT: {next.toUpperCase()} RANK</Text>
+        <Animated.View entering={FadeInDown.delay(160).duration(320)} style={styles.sectionCard}>
+          <Text style={styles.kicker}>NEXT RANK · {next.toUpperCase()}</Text>
           <View style={styles.track}>
-            <View style={[styles.fill, { width: `${Math.round(rankProgress * 100)}%`, backgroundColor: rankColor(next) }]} />
+            <Animated.View
+              entering={FadeInDown.delay(200).duration(600)}
+              style={[styles.fill, { width: `${pctToNext}%`, backgroundColor: rankColor(next) }]}
+            />
           </View>
-          <Text style={styles.nextNeed}>Need: 2 more on-time payments + 1 more no-interest month</Text>
-          <Text style={styles.nextMeta}>
-            Estimated ~6 weeks · unlocks {nextMult?.toFixed(1)}x reward power
-          </Text>
+          {requirements.map((r) => (
+            <RequirementRow key={r.label} label={r.label} done={r.done} />
+          ))}
         </Animated.View>
       )}
 
-      {/* Partner boosts unlocked */}
-      <Animated.View entering={FadeInDown.delay(290).duration(320)} style={styles.card}>
-        <Text style={styles.kicker}>PARTNER BOOSTS UNLOCKED</Text>
-        <View style={{ marginTop: spacing.xs }}>
-          {partnerBoosts.map((b, i) => (
-            <View key={b.id}>
-              {i > 0 && <View style={styles.thinDivider} />}
-              <View style={styles.boostRow}>
-                <Text style={styles.boostBrand}>{b.brand}</Text>
-                <Text style={styles.boostOffer}>{b.offer}</Text>
-              </View>
+      {/* Gold unlocks */}
+      <Animated.View entering={FadeInDown.delay(210).duration(320)} style={styles.sectionCard}>
+        <Text style={styles.kicker}>{currentRank.toUpperCase()} UNLOCKS</Text>
+        {perks.map((p) => (
+          <View key={p} style={styles.perkRow}>
+            <Text style={styles.perkCheck}>✓</Text>
+            <Text style={styles.perkText}>{p}</Text>
+          </View>
+        ))}
+      </Animated.View>
+
+      {/* Partner boosts — compact */}
+      <Animated.View entering={FadeInDown.delay(260).duration(320)} style={styles.sectionCard}>
+        <Text style={styles.kicker}>PARTNER BOOSTS</Text>
+        {unlockedBoosts.map((b) => (
+          <View key={b.id} style={styles.boostRow}>
+            <Text style={styles.perkCheck}>✓</Text>
+            <Text style={styles.boostBrand}>{b.brand}</Text>
+            <Text style={styles.boostOffer} numberOfLines={1}>
+              {b.offer}
+            </Text>
+          </View>
+        ))}
+      </Animated.View>
+
+      {/* Coming at next rank */}
+      {next && (
+        <Animated.View entering={FadeInDown.delay(310).duration(320)} style={styles.previewCard}>
+          <Text style={styles.kicker}>COMING AT {next.toUpperCase()}</Text>
+          {rankBenefits[next].map((b) => (
+            <View key={b} style={styles.perkRow}>
+              <Text style={styles.previewStar}>⭐</Text>
+              <Text style={styles.perkText}>{b}</Text>
             </View>
           ))}
-        </View>
-      </Animated.View>
+        </Animated.View>
+      )}
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 6, paddingVertical: spacing.sm },
-  rankName: { ...typography.title, marginTop: spacing.xs },
-  rankMult: { ...typography.bodyEmphasis, color: colors.textPrimary },
-
-  card: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    backgroundColor: 'rgba(255,255,255,0.025)',
-    padding: spacing.md,
-    marginTop: spacing.sm,
-    gap: 6,
-  },
-  kicker: { ...typography.micro, color: colors.textTertiary, marginBottom: 2 },
-  bullet: { ...typography.body, color: colors.textSecondary },
-
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: spacing.xs },
-  chip: {
-    flexDirection: 'row',
+  hero: {
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: radius.pill,
-    borderWidth: 1,
+    paddingTop: 0,
+    paddingBottom: spacing.xs,
+    gap: 4,
   },
-  chipOn: { borderColor: 'rgba(61, 169, 255, 0.35)', backgroundColor: 'rgba(61, 169, 255, 0.08)' },
-  chipOff: { borderColor: colors.cardBorder, backgroundColor: 'transparent' },
-  chipDot: { width: 6, height: 6, borderRadius: 3 },
-  chipText: { ...typography.caption, fontWeight: '600' },
-
-  nextCard: {
+  heroKicker: {
+    ...typography.micro,
+    letterSpacing: 3,
+    marginBottom: 4,
+  },
+  heroTitle: {
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    marginTop: 4,
+  },
+  heroCashback: {
+    ...typography.bodyEmphasis,
+    color: colors.textPrimary,
+    marginTop: 2,
+  },
+  heroProgress: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  ladderBtn: {
+    alignSelf: 'center',
+    marginTop: spacing.sm,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  ladderBtnText: {
+    ...typography.caption,
+    color: colors.syfBlueElectric,
+    fontWeight: '700',
+  },
+  section: {
+    marginTop: spacing.md,
+    gap: spacing.sm,
+  },
+  sectionCard: {
+    marginTop: spacing.sm,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.glassBorder,
     backgroundColor: colors.glass,
     padding: spacing.md,
-    marginTop: spacing.sm,
     gap: 8,
   },
-  track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 3 },
-  nextNeed: { ...typography.body, color: colors.textPrimary },
-  nextMeta: { ...typography.caption, color: colors.textTertiary },
-
-  thinDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
-  boostRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 11 },
-  boostBrand: { ...typography.bodyEmphasis, color: colors.textPrimary },
-  boostOffer: { ...typography.caption, color: colors.textSecondary },
+  kicker: {
+    ...typography.micro,
+    color: colors.textTertiary,
+    marginBottom: 2,
+  },
+  scoreGrid: {
+    gap: spacing.xs,
+  },
+  track: {
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    overflow: 'hidden',
+    marginBottom: 4,
+  },
+  fill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  reqRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 3,
+  },
+  reqIcon: {
+    fontSize: 14,
+    color: colors.textMuted,
+    width: 18,
+  },
+  reqDone: {
+    color: colors.semantic.healthy,
+  },
+  reqLabel: {
+    ...typography.body,
+    color: colors.textSecondary,
+    flex: 1,
+  },
+  reqLabelDone: {
+    color: colors.textTertiary,
+  },
+  perkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  perkCheck: {
+    color: colors.semantic.healthy,
+    fontSize: 13,
+    fontWeight: '700',
+    width: 16,
+  },
+  perkText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    flex: 1,
+  },
+  boostRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 5,
+  },
+  boostBrand: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    width: 72,
+  },
+  boostOffer: {
+    ...typography.caption,
+    color: colors.textTertiary,
+    flex: 1,
+  },
+  previewCard: {
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 194, 14, 0.2)',
+    backgroundColor: 'rgba(255, 194, 14, 0.06)',
+    padding: spacing.md,
+    gap: 6,
+  },
+  previewStar: {
+    fontSize: 12,
+    width: 16,
+  },
 });

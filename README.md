@@ -122,7 +122,7 @@ See **[docs/SETUP.md](./docs/SETUP.md)** for full instructions, environment vari
 ## Demo Flow
 
 1. **Home** — Strong Pulse, Gold Rank, pay actions
-2. **Wallet Demo** — Coffee purchase → notification → Purchase Impact
+2. **Wallet Demo** — UConn Gameday purchase → notification → Purchase Impact
 3. **Night Out** — Stretch swipe → Lumen explanation
 4. **Pay in Parts** — Split into 3 → apply plan
 5. **Rewards** — Points, multiplier, partner boosts
@@ -134,7 +134,6 @@ Reset demo from **Activity** before each presentation.
 ## Future Roadmap
 
 - Re-enable onboarding (Welcome → Ritual → Reveal → First Win)
-- Wire Grow, Me, and WhatIf screens
 - MySynchrony integration and real account data
 - Production Lumen with constrained LLM backend
 - Server-driven purchase notifications

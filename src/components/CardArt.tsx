@@ -26,6 +26,14 @@ type Props = {
   last4?: string;
   /** When true, the card has 'settled' after 14 days of responsible habits — warmer light, heavier physics, etched mark. */
   settled?: boolean;
+  /** Card width; height scales to preserve aspect ratio. */
+  width?: number;
+};
+
+type ThumbnailProps = {
+  firstName?: string;
+  /** Scale relative to full card (360×222). */
+  scale?: number;
 };
 
 const CARD_W = 360;
@@ -38,9 +46,11 @@ const CARD_H = 222;
  * and a living specular highlight that moves with touch. The card is
  * meant to be picked up, flipped, and studied — not just looked at.
  */
-export function CardArt({ firstName, last4 = '3392', settled = false }: Props) {
+export function CardArt({ firstName, last4 = '3392', settled = false, width = CARD_W }: Props) {
   const flip = useSharedValue(0);
   const press = useSharedValue(0);
+  const cardW = width;
+  const cardH = Math.round(width * (CARD_H / CARD_W));
 
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -90,18 +100,48 @@ export function CardArt({ firstName, last4 = '3392', settled = false }: Props) {
         onPress={handlePress}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        style={styles.cardArea}
+        style={[styles.cardArea, { width: cardW, height: cardH }]}
       >
         {/* FRONT */}
-        <Animated.View style={[styles.card, frontStyle]}>
+        <Animated.View style={[styles.card, { width: cardW, height: cardH }, frontStyle]}>
           <CardFrontFace name={name} last4={last4} settled={settled} press={press} />
         </Animated.View>
 
         {/* BACK */}
-        <Animated.View style={[styles.card, styles.cardBack, backStyle]}>
+        <Animated.View style={[styles.card, styles.cardBack, { width: cardW, height: cardH }, backStyle]}>
           <CardBackFace last4={last4} settled={settled} />
         </Animated.View>
       </Pressable>
+    </View>
+  );
+}
+
+/** Static Pulse card for thumbnails (link previews, etc.) */
+export function CardArtThumbnail({ firstName = 'Noah', scale = 0.46 }: ThumbnailProps) {
+  const press = useSharedValue(0);
+  const name = (firstName ?? 'You').toUpperCase();
+  const scaledW = CARD_W * scale;
+  const scaledH = CARD_H * scale;
+
+  return (
+    <View style={[styles.thumbnailWrap, { width: scaledW, height: scaledH }]}>
+      <View
+        style={[
+          styles.card,
+          styles.thumbnailCard,
+          {
+            width: CARD_W,
+            height: CARD_H,
+            transform: [
+              { translateX: -CARD_W * (1 - scale) * 0.5 },
+              { translateY: -CARD_H * (1 - scale) * 0.5 },
+              { scale },
+            ],
+          },
+        ]}
+      >
+        <CardFrontFace name={name} last4="3392" settled={false} press={press} />
+      </View>
     </View>
   );
 }
@@ -320,17 +360,14 @@ const styles = StyleSheet.create({
   wrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: spacing.xs,
+    paddingTop: 0,
     paddingBottom: 0,
   },
   cardArea: {
-    width: CARD_W,
-    height: CARD_H,
+    // width/height set inline from props
   },
   card: {
     position: 'absolute',
-    width: CARD_W,
-    height: CARD_H,
     borderRadius: radius.xl + 2,
     overflow: 'hidden',
     padding: spacing.lg,
@@ -348,6 +385,18 @@ const styles = StyleSheet.create({
   },
   cardBack: {
     paddingTop: spacing.sm,
+  },
+  thumbnailWrap: {
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbnailCard: {
+    position: 'relative',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 18,
+    elevation: 10,
   },
   cardWatermarkAnchor: {
     position: 'absolute',

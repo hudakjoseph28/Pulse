@@ -163,3 +163,112 @@ export function pulseDetail(status: PulseStatus, balance: number, limit: number)
     }
   }
 }
+
+/** Short, confident headline beneath the hero status. */
+export function pulseConfidenceMessage(status: PulseStatus): string {
+  switch (status) {
+    case 'Strong':
+      return 'Everything looks healthy today.';
+    case 'Steady':
+      return "You're on track this month.";
+    case 'Caution':
+      return 'A small adjustment keeps you in control.';
+    case 'At Risk':
+      return "Let's bring your Pulse back up.";
+  }
+}
+
+export type PulseMetric = {
+  id: 'reward' | 'utilization' | 'payment';
+  label: string;
+  value: string;
+  detail?: string;
+  progress: number;
+};
+
+type ProgressContext = {
+  pulsePoints: number;
+  redemptionRequiredPoints: number;
+  paymentDueInDays: number;
+  dueDateLabel: string;
+  paymentCycleDays?: number;
+};
+
+function utilizationHealth(pct: number): string {
+  if (pct < 30) return 'Healthy';
+  if (pct < 50) return 'Moderate';
+  if (pct < 90) return 'Elevated';
+  return 'High';
+}
+
+/** Health meter: excellent when well under 30% utilization. */
+function utilizationHealthProgress(pct: number): number {
+  if (pct >= 30) return Math.max(0.08, 1 - (pct - 30) / 60);
+  return Math.max(0.35, 1 - pct / 30);
+}
+
+/** Student-focused progress metrics — reward, health, action. */
+export function pulseProgressMetrics(
+  balance: number,
+  limit: number,
+  ctx: ProgressContext,
+): PulseMetric[] {
+  const pct = utilizationPct(balance, limit);
+  const pointsUntil = Math.max(0, ctx.redemptionRequiredPoints - ctx.pulsePoints);
+  const rewardProgress =
+    ctx.redemptionRequiredPoints > 0
+      ? Math.min(1, ctx.pulsePoints / ctx.redemptionRequiredPoints)
+      : 0;
+  const days = Math.max(0, ctx.paymentDueInDays);
+  const cycle = ctx.paymentCycleDays ?? 30;
+  const paymentProgress = Math.min(1, days / cycle);
+
+  return [
+    {
+      id: 'reward',
+      label: 'Next Reward',
+      value: `${pointsUntil.toLocaleString()} pts`,
+      detail: 'Reward',
+      progress: rewardProgress,
+    },
+    {
+      id: 'utilization',
+      label: 'Utilization',
+      value: `${pct}%`,
+      detail: utilizationHealth(pct),
+      progress: utilizationHealthProgress(pct),
+    },
+    {
+      id: 'payment',
+      label: 'Next Payment',
+      value: `${days} ${days === 1 ? 'Day' : 'Days'}`,
+      detail: abbreviateDateLabel(ctx.dueDateLabel),
+      progress: paymentProgress,
+    },
+  ];
+}
+
+function abbreviateDateLabel(label: string): string {
+  return label.replace(/^(\w{3})\w+\s/, '$1 ');
+}
+
+/** @deprecated Use pulseProgressMetrics */
+export const pulseStatusMetrics = pulseProgressMetrics;
+
+/** @deprecated Use pulseStatusMetrics */
+export type PulseChip = PulseMetric;
+/** @deprecated Use pulseStatusMetrics */
+export const pulseStatusChips = pulseStatusMetrics;
+
+export function pulseHeroColor(status: PulseStatus): string {
+  switch (status) {
+    case 'Strong':
+      return '#3DA9FF';
+    case 'Steady':
+      return '#99D7FF';
+    case 'Caution':
+      return '#FFC20E';
+    case 'At Risk':
+      return '#FF5E5B';
+  }
+}

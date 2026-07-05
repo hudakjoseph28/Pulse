@@ -105,6 +105,14 @@ export function WeeklyRecapScreen() {
           <Text style={styles.actionText}>Pay {formatCurrency(payAmount)} now</Text>
         </Pressable>
       </Animated.View>
+
+      <Animated.View entering={FadeInDown.delay(300).duration(320)}>
+        <Pressable style={styles.demoCta} onPress={() => navigation.navigate('WalletDemo')}>
+          <View style={styles.demoCtaDot} />
+          <Text style={styles.demoCtaTitle}>Tap to Pay Demo</Text>
+          <Text style={styles.demoCtaChevron}>›</Text>
+        </Pressable>
+      </Animated.View>
     </ScreenContainer>
   );
 }
@@ -183,4 +191,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.syfYellow,
   },
   actionText: { ...typography.caption, color: '#1A1206', fontWeight: '700' },
+
+  demoCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: spacing.lg,
+    paddingVertical: 14,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    backgroundColor: 'rgba(255,255,255,0.025)',
+  },
+  demoCtaDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.semantic.info },
+  demoCtaTitle: { ...typography.caption, color: colors.textSecondary, fontWeight: '600', flex: 1 },
+  demoCtaChevron: { ...typography.subheading, color: colors.semantic.info },
 });

@@ -1,4 +1,4 @@
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type DimensionValue } from 'react-native';
 
 /** iMessage-inspired palette (iOS light mode) */
 export const imessage = {
@@ -23,7 +23,7 @@ export const imessage = {
   linkPreviewDark: '#06122B',
   linkUrl: 'rgba(60, 60, 67, 0.6)',
   placeholder: 'rgba(60, 60, 67, 0.3)',
-  statusBar: 'dark' as const,
+  statusBar: 'dark-content' as const,
   syfBlue: '#0073E6',
   syfYellow: '#FFC20E',
   uconnBlue: '#000E2F',
@@ -47,14 +47,14 @@ export const motion = {
 };
 
 export const layout = {
-  bubbleMaxWidth: '78%',
+  bubbleMaxWidth: '78%' as DimensionValue,
   bubbleRadius: 18,
   bubbleTailRadius: 4,
   headerHeight: 88,
   inputBarHeight: 52,
   avatarSize: 36,
   linkIconSize: 48,
-  linkCardMaxWidth: '90%',
+  linkCardMaxWidth: '90%' as DimensionValue,
   linkHeroHeight: 148,
 };
 
