@@ -10,6 +10,7 @@ import {
   todayInsight,
 } from './companion';
 import { computePulse, pulseDetail, recommendedPayment, type PulseFlags } from '@/lib/pulse';
+import { resetToHome } from '@/lib/navigation';
 import { haptics } from '@/lib/haptics';
 import { schedulePurchaseNotification } from '@/lib/notifications';
 import type {
@@ -182,6 +183,13 @@ type PurchaseDef = {
 };
 
 const PURCHASES: Record<PurchaseKind, PurchaseDef> = {
+  coffee: {
+    merchant: 'Coffee',
+    amount: 6.4,
+    category: 'coffee',
+    categoryLabel: 'Coffee & Campus',
+    swipeClass: 'Neutral',
+  },
   uconn: {
     merchant: 'UConn Gameday',
     amount: 31.5,
@@ -383,7 +391,14 @@ export const useStore = create<State & Actions>((set, get) => ({
     let body = 'Purchase recorded. Still in the safe zone.';
     let notifBody = 'Neutral Swipe. Purchase recorded. Pulse stays steady.';
 
-    if (kind === 'uconn') {
+    if (kind === 'coffee') {
+      body = 'Small everyday swipe. Still Strong — barely touches your utilization.';
+      categoryPace = 'Coffee & Campus is right on pace this week.';
+      suggestedAction = 'Nothing to do. This is exactly what a student card is for.';
+      lumen =
+        'A small daily purchase like this keeps your account active without pushing utilization, which protects your Gold Rank and 1.8x reward power.';
+      notifBody = 'Neutral Swipe. Small everyday purchase. Pulse stays Strong.';
+    } else if (kind === 'uconn') {
       body = 'Neutral Swipe. Game day ticket + pretzel & soda — still Strong.';
       categoryPace = 'Entertainment is right on pace this week.';
       suggestedAction = 'Nothing to do. This is exactly what a student card is for.';
@@ -560,6 +575,13 @@ export const useStore = create<State & Actions>((set, get) => ({
             : 'Spending edged above pace this week. A small payment before Friday brings you back to Strong.',
       },
     });
+
+    const goHome = () => resetToHome();
+    if (source === 'wallet') {
+      setTimeout(goHome, 1000);
+    } else {
+      goHome();
+    }
   },
 
   payNow: (amount) => {

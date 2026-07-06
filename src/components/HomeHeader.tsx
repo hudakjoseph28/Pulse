@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SyfPulseHero } from '@/components/SynchronyMark';
 import { StatusMetrics } from '@/components/StatusMetrics';
@@ -24,7 +24,6 @@ type Props = {
   redemptionRequiredPoints: number;
   paymentDueInDays: number;
   dueDateLabel: string;
-  onLongPress?: () => void;
 };
 
 export function HomeHeader({
@@ -35,7 +34,6 @@ export function HomeHeader({
   redemptionRequiredPoints,
   paymentDueInDays,
   dueDateLabel,
-  onLongPress,
 }: Props) {
   const heroColor = pulseHeroColor(pulseStatus);
   const confidence = useMemo(() => pulseConfidenceMessage(pulseStatus), [pulseStatus]);
@@ -52,18 +50,16 @@ export function HomeHeader({
 
   return (
     <Animated.View entering={FadeInDown.duration(380)} style={styles.wrap}>
-      <Pressable onLongPress={onLongPress} delayLongPress={260} style={styles.heroPressable}>
-        <Animated.View entering={FadeIn.delay(80).duration(500)} style={styles.hero}>
-          <Text style={styles.pulseLabel}>PULSE</Text>
-          <View style={styles.statusStack}>
-            <SyfPulseHero size={80} markHeight={34} />
-            <Text style={[styles.heroStatus, { color: heroColor, textShadowColor: `${heroColor}44` }]}>
-              {pulseStatus}
-            </Text>
-          </View>
-          <Text style={styles.confidence}>{confidence}</Text>
-        </Animated.View>
-      </Pressable>
+      <Animated.View entering={FadeIn.delay(80).duration(500)} style={styles.hero}>
+        <Text style={styles.pulseLabel}>PULSE</Text>
+        <View style={styles.statusStack}>
+          <SyfPulseHero size={80} markHeight={34} />
+          <Text style={[styles.heroStatus, { color: heroColor, textShadowColor: `${heroColor}44` }]}>
+            {pulseStatus}
+          </Text>
+        </View>
+        <Text style={styles.confidence}>{confidence}</Text>
+      </Animated.View>
 
       <StatusMetrics metrics={metrics} />
     </Animated.View>
@@ -73,10 +69,6 @@ export function HomeHeader({
 const styles = StyleSheet.create({
   wrap: {
     gap: HOME_SECTION_GAP,
-  },
-  heroPressable: {
-    alignItems: 'center',
-    width: '100%',
   },
   hero: {
     alignItems: 'center',

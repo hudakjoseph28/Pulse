@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useNavigation } from '@react-navigation/native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SyfBarMark } from '@/components/SynchronyMark';
@@ -13,9 +12,10 @@ import type { PurchaseKind } from '@/state/types';
 
 type Scenario = { kind: PurchaseKind; merchant: string; amount: number; category: string };
 
-// Main demo path first (UConn Gameday, Bookstore, Night Out, Food Delivery); the
+// Main demo path first (Coffee, UConn Gameday, Bookstore, Night Out, Food Delivery); the
 // Unplanned Purchase stays available only as an optional edge case, last.
 const SCENARIOS: Scenario[] = [
+  { kind: 'coffee', merchant: 'Coffee', amount: 6.4, category: 'Coffee & Campus' },
   { kind: 'uconn', merchant: 'UConn Gameday', amount: 31.5, category: 'Entertainment' },
   { kind: 'bookstore', merchant: 'Campus Bookstore', amount: 86, category: 'Education' },
   { kind: 'nightout', merchant: 'Night Out', amount: 76.4, category: 'Going Out' },
@@ -26,9 +26,8 @@ const SCENARIOS: Scenario[] = [
 ];
 
 export function WalletDemoScreen() {
-  const navigation = useNavigation();
   const addDemoPurchase = useStore((s) => s.addDemoPurchase);
-  const [selectedKind, setSelectedKind] = useState<PurchaseKind>('uconn');
+  const [selectedKind, setSelectedKind] = useState<PurchaseKind>('coffee');
   const [confirmed, setConfirmed] = useState(false);
 
   const scenario = SCENARIOS.find((s) => s.kind === selectedKind)!;
@@ -38,9 +37,6 @@ export function WalletDemoScreen() {
     // Wallet Demo fires a REAL iOS local notification (proof-of-concept).
     addDemoPurchase(scenario.kind, 'wallet');
     setConfirmed(true);
-    // Return to where the user came from — background the app to see the
-    // system notification drop in most realistically.
-    setTimeout(() => navigation.goBack(), 1100);
   };
 
   return (

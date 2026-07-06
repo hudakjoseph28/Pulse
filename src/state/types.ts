@@ -1,4 +1,5 @@
 export type TransactionCategory =
+  | 'coffee'
   | 'entertainment'
   | 'dining'
   | 'transport'
@@ -109,6 +110,7 @@ export type RedemptionTarget = {
 
 /** Simulated purchases the demo can trigger from the Wallet Demo / Activity. */
 export type PurchaseKind =
+  | 'coffee'
   | 'uconn'
   | 'bookstore'
   | 'target'

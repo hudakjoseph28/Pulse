@@ -16,6 +16,7 @@ type Nav = NativeStackNavigationProp<AppStackParamList>;
 type DemoItem = { kind: PurchaseKind; label: string; sub: string; tone: SwipeClass };
 
 const DEMO_ITEMS: DemoItem[] = [
+  { kind: 'coffee', label: 'Coffee', sub: 'Neutral · $6.40', tone: 'Neutral' },
   { kind: 'uconn', label: 'UConn Gameday', sub: 'Ticket + pretzel & soda · $31.50', tone: 'Neutral' },
   { kind: 'bookstore', label: 'Campus Bookstore', sub: 'Smart · $86.00', tone: 'Smart' },
   { kind: 'target', label: 'Target Run', sub: 'Neutral · $48.00', tone: 'Neutral' },

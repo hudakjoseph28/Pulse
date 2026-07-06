@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -49,8 +49,6 @@ export function HomeScreen() {
   const payNow = useStore((s) => s.payNow);
   const openLumen = useStore((s) => s.openLumen);
 
-  const [mirrorOpen, setMirrorOpen] = useState(false);
-
   const tone = pulseHeroColor(pulseStatus);
   const next = nextRank(currentRank);
   const atRisk = pulseStatus === 'At Risk';
@@ -74,7 +72,6 @@ export function HomeScreen() {
         redemptionRequiredPoints={redemptionTarget.requiredPoints}
         paymentDueInDays={paymentDueInDays}
         dueDateLabel={dueDateLabel}
-        onLongPress={() => setMirrorOpen(true)}
       />
 
       {/* Hero card */}
@@ -215,25 +212,6 @@ export function HomeScreen() {
         <QuickAction label="Rewards" onPress={() => navigation.navigate('Rewards')} />
         <QuickAction label="Recap" onPress={() => navigation.navigate('WeeklyRecap')} />
       </Animated.View>
-
-      {/* Future Self Mirror */}
-      <Modal visible={mirrorOpen} transparent animationType="fade" onRequestClose={() => setMirrorOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setMirrorOpen(false)} />
-          <View style={styles.mirrorCard}>
-            <Text style={styles.kicker}>FUTURE SELF MIRROR</Text>
-            <Text style={styles.mirrorHeadline}>
-              If you keep this up, by graduation your available credit could be $2,840 higher than average.
-            </Text>
-            <Text style={styles.mirrorBody}>
-              This is not a prediction. It reflects what your habits are already building.
-            </Text>
-            <Pressable onPress={() => setMirrorOpen(false)} style={styles.closeBtn}>
-              <Text style={styles.closeText}>Close</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
     </ScreenContainer>
   );
 }
@@ -419,34 +397,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   quickText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
-
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    padding: spacing.lg,
-  },
-  mirrorCard: {
-    width: '100%',
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
-    backgroundColor: '#07152F',
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
-  mirrorHeadline: { ...typography.heading, color: colors.textPrimary, marginTop: spacing.xs },
-  mirrorBody: { ...typography.body, color: colors.textSecondary },
-  closeBtn: {
-    alignSelf: 'flex-start',
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-  },
-  closeText: { ...typography.caption, color: colors.textPrimary },
 });
