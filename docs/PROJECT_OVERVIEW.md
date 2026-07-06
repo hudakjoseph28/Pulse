@@ -207,21 +207,17 @@ Pulse math is authoritative in `src/lib/pulse.ts` — UI copy must never contrad
 
 ## Future Roadmap
 
-- Re-enable onboarding flow (`OnboardingStack`)
-- Wire `GrowScreen` and `MeScreen` (built, not routed)
-- Add navigation entry to `WhatIfScreen` (registered, no UI entry)
+- Re-enable onboarding flow
 - Connect to real Synchrony / MySynchrony APIs
 - Production Lumen with constrained LLM backend
 - Push notifications via server for real purchase events
 - Android Wallet integration
 
-See [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) for current tradeoffs.
-
 ---
 
 ## Related Documentation
 
+- [DEMO_QA.md](./DEMO_QA.md) — demo prep Q&A
 - [BUSINESS.md](./BUSINESS.md) — vision, audience, differentiation
 - [IMPLEMENTATION.md](./IMPLEMENTATION.md) — technical deep dive
 - [SETUP.md](./SETUP.md) — install and run
-- [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) — honest tradeoffs

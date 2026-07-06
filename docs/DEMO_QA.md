@@ -420,7 +420,6 @@ npm run ios:message-demo    # iMessage demo mode
 | [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md) | Architecture diagrams |
 | [IMPLEMENTATION.md](./IMPLEMENTATION.md) | Deep technical dive |
 | [BUSINESS.md](./BUSINESS.md) | Vision and differentiation |
-| [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) | Honest tradeoffs |
 | [SETUP.md](./SETUP.md) | Install and run |
 
 ---

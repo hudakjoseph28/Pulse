@@ -111,10 +111,10 @@ See **[docs/SETUP.md](./docs/SETUP.md)** for full instructions, environment vari
 
 | Document | Description |
 |----------|-------------|
+| [docs/DEMO_QA.md](./docs/DEMO_QA.md) | Demo prep Q&A and cheat sheet |
 | [docs/PROJECT_OVERVIEW.md](./docs/PROJECT_OVERVIEW.md) | Architecture, features, data flow |
 | [docs/BUSINESS.md](./docs/BUSINESS.md) | Vision, audience, differentiation |
 | [docs/IMPLEMENTATION.md](./docs/IMPLEMENTATION.md) | Technical deep dive + diagrams |
-| [docs/KNOWN_LIMITATIONS.md](./docs/KNOWN_LIMITATIONS.md) | Honest tradeoffs |
 | [docs/SETUP.md](./docs/SETUP.md) | Install and run |
 
 ---

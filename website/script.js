@@ -1,1 +1,1 @@
-// Placeholder — landing page rebuild spec lives in docs/LANDING_REBUILD.md
+// Placeholder — see docs/PROJECT_OVERVIEW.md and src/screens/LandingScreen.tsx

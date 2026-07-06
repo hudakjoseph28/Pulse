@@ -25,6 +25,7 @@ App.tsx
 └── RootNavigator
     ├── AppStack (screens)
     │   ├── HomeScreen
+    │   │   ├── HomeHeader / StatusMetrics
     │   │   ├── CardArt
     │   │   ├── RankEmblem
     │   │   └── QuickAction (inline)
@@ -34,6 +35,9 @@ App.tsx
     │   ├── PayInPartsScreen
     │   ├── WalletDemoScreen
     │   ├── RankDetailScreen
+    │   │   ├── RankJourney
+    │   │   └── Scorecard
+    │   ├── RankLadderScreen
     │   ├── PulseInsightsScreen
     │   │   ├── CircularProgress
     │   │   ├── DonutChart
@@ -41,7 +45,7 @@ App.tsx
     │   ├── RewardsScreen
     │   ├── PartnerDetailScreen
     │   ├── WeeklyRecapScreen
-    │   └── WhatIfScreen (routed, no entry point)
+    │   └── LandingScreen (optional entry via env flag)
     ├── PulseNotificationToast (global)
     └── LumenSheet (global)
 ```
@@ -67,6 +71,7 @@ graph TD
     Home -->|Quick Actions| Rewards[Rewards]
     Home -->|Quick Actions| Recap[Weekly Recap]
     Home -->|Rank Card| Rank[Rank Detail]
+    Rank --> Ladder[Rank Ladder]
     Activity -->|Simulate Purchase| PI[Purchase Impact]
     WD -->|Confirm Purchase| Notif[Notification]
     Notif --> PI
@@ -82,7 +87,6 @@ graph TD
 |--------|----------------|
 | Pay in Parts | Modal, slide from bottom |
 | Wallet Demo | Modal, slide from bottom |
-| WhatIf | Modal, slide from bottom |
 | All others | Push, slide from right |
 
 ### Deep linking
@@ -231,12 +235,10 @@ Pay in Parts plans: full balance, minimum, half/half, split 3, custom stepper.
 
 | File | Provides |
 |------|----------|
-| `seed.ts` | Transactions, achievements, insight |
+| `seed.ts` | Transactions |
 | `companion.ts` | Credit health, habits, spending mix, today insight |
-| `rank.ts` | Payment history, rank multipliers |
+| `rank.ts` | Payment history, rank multipliers, ladder metadata |
 | `partners.ts` | Partner boosts, redemption target |
-| `challenges.ts` | Legacy challenges (store only) |
-| `lumen.ts` | Legacy trigger messages (store only) |
 
 ### Key selectors (computed in store)
 

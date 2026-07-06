@@ -197,10 +197,10 @@ Grant notification permission when prompted on first launch (required for Wallet
 
 | Doc | Description |
 |-----|-------------|
+| [DEMO_QA.md](./DEMO_QA.md) | Demo prep Q&A |
 | [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md) | Architecture and features |
 | [BUSINESS.md](./BUSINESS.md) | Product vision |
 | [IMPLEMENTATION.md](./IMPLEMENTATION.md) | Technical deep dive |
-| [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) | Tradeoffs and gaps |
 
 ---
 
