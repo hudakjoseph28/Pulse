@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, {
   Rect,
   Defs,
@@ -256,6 +256,113 @@ export function SyfBarBreathing({
     </Animated.View>
   );
 }
+
+const PULSE_CYCLE_MS = 3600;
+
+/**
+ * Hero identity mark — Synchrony yellow bars inside a soft glow,
+ * with calm expanding radiance rings (expand + fade, repeat).
+ */
+export function SyfPulseHero({ size = 64, markHeight = 28 }: { size?: number; markHeight?: number }) {
+  const waveA = useSharedValue(0);
+  const waveB = useSharedValue(0);
+  const glow = useSharedValue(0);
+
+  useEffect(() => {
+    waveA.value = withRepeat(
+      withTiming(1, { duration: PULSE_CYCLE_MS, easing: Easing.out(Easing.quad) }),
+      -1,
+      false,
+    );
+    const t = setTimeout(() => {
+      waveB.value = withRepeat(
+        withTiming(1, { duration: PULSE_CYCLE_MS, easing: Easing.out(Easing.quad) }),
+        -1,
+        false,
+      );
+    }, PULSE_CYCLE_MS / 2);
+    glow.value = withRepeat(
+      withTiming(1, { duration: PULSE_CYCLE_MS * 1.1, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
+    );
+    return () => clearTimeout(t);
+  }, [waveA, waveB, glow]);
+
+  const waveAStyle = useAnimatedStyle(() => ({
+    opacity: (1 - waveA.value) * 0.32,
+    transform: [{ scale: 0.55 + waveA.value * 0.95 }],
+  }));
+
+  const waveBStyle = useAnimatedStyle(() => ({
+    opacity: (1 - waveB.value) * 0.32,
+    transform: [{ scale: 0.55 + waveB.value * 0.95 }],
+  }));
+
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: 0.14 + glow.value * 0.1,
+    transform: [{ scale: 0.92 + glow.value * 0.08 }],
+  }));
+
+  const glowRing = size * 0.72;
+
+  return (
+    <View style={[pulseHeroStyles.wrap, { width: size, height: size }]}>
+      <Animated.View
+        style={[
+          pulseHeroStyles.ring,
+          { width: size, height: size, borderRadius: size / 2 },
+          waveAStyle,
+        ]}
+      />
+      <Animated.View
+        style={[
+          pulseHeroStyles.ring,
+          { width: size, height: size, borderRadius: size / 2 },
+          waveBStyle,
+        ]}
+      />
+      <Animated.View
+        style={[
+          pulseHeroStyles.glow,
+          {
+            width: glowRing,
+            height: glowRing,
+            borderRadius: glowRing / 2,
+          },
+          glowStyle,
+        ]}
+      />
+      <View style={pulseHeroStyles.mark}>
+        <SyfBarMark height={markHeight} variant="yellow" />
+      </View>
+    </View>
+  );
+}
+
+const pulseHeroStyles = StyleSheet.create({
+  wrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ring: {
+    position: 'absolute',
+    borderWidth: 1,
+    borderColor: colors.syfYellow,
+  },
+  glow: {
+    position: 'absolute',
+    backgroundColor: colors.syfYellow,
+    shadowColor: colors.syfYellow,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.55,
+    shadowRadius: 18,
+    elevation: 6,
+  },
+  mark: {
+    zIndex: 2,
+  },
+});
 
 /* ---------- Lockups ---------- */
 

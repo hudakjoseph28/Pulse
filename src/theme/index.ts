@@ -84,12 +84,16 @@ export const colors = {
   // Rank palette — keep distinct but pull purples toward blues
   rank: {
     starter: '#6B7280',
+    stable: '#8FA6BD',
+    reliable: '#5EC8FF',
+    trusted: '#8FD4FF',
+    prime: '#FFD78A',
+    elite: '#FFE4B5',
     bronze: '#CD7F32',
     silver: '#C0C0C0',
     gold: '#FFC20E',
     platinum: '#E5E4E2',
     diamond: '#5EC8FF',
-    elite: '#3DA9FF',
     pulseelite: '#0073E6',
   },
 } as const;

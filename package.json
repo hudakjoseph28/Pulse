@@ -6,12 +6,14 @@
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
-    "ios": "expo run:ios",
+    "ios": "expo start --ios",
+    "ios:native": "expo run:ios",
+    "ios:message-demo": "EXPO_PUBLIC_PREVIEW_MESSAGE_DEMO=1 expo start --ios",
+    "ios:landing": "EXPO_PUBLIC_PREVIEW_LANDING=1 expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-navigation/bottom-tabs": "^7.2.0",
     "@react-navigation/native": "^7.0.14",
     "@react-navigation/native-stack": "^7.2.0",
     "babel-preset-expo": "~54.0.10",
@@ -20,6 +22,7 @@
     "expo-font": "~14.0.12",
     "expo-haptics": "~15.0.8",
     "expo-linear-gradient": "~15.0.8",
+    "expo-notifications": "~0.32.17",
     "expo-status-bar": "~3.0.9",
     "react": "19.1.0",
     "react-native": "0.81.5",

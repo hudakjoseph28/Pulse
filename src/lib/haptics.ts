@@ -8,5 +8,6 @@ export const haptics = {
   medium: () => supported && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
   heavy: () => supported && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy),
   success: () => supported && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  warning: () => supported && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
   selection: () => supported && Haptics.selectionAsync(),
 };
